@@ -64,9 +64,11 @@ set +x
 mkdir -p build/mac/dmg && cp -R "$BUNDLE" build/mac/dmg/ && ln -sf /Applications build/mac/dmg/Applications
 DMG="dist/WhisCriber-$VERSION-mac.dmg"
 rm -f "$DMG"
-for try in 1 2 3 4 5; do  # on build machines hdiutil sometimes reports "Resource busy" at first
-  hdiutil create -volname "WhisCriber $VERSION" -srcfolder build/mac/dmg -ov -format UDZO "$DMG" && break
-  [ "$try" = 5 ] && exit 1
+# hdiutil guesses the size of the image from the folder and often guesses too small
+SIZE_MB=$(( $(du -sm build/mac/dmg | cut -f1) * 2 + 50 ))
+for try in 1 2 3; do  # on build machines hdiutil sometimes reports "Resource busy" at first
+  hdiutil create -volname "WhisCriber $VERSION" -srcfolder build/mac/dmg -size "${SIZE_MB}m" -ov -format UDZO "$DMG" && break
+  [ "$try" = 3 ] && exit 1
   echo "hdiutil failed, trying again in 10 s"; sleep 10
 done
 ls -lh "$DMG"
