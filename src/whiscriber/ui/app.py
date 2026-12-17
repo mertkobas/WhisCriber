@@ -80,6 +80,26 @@ def _log_to_file_if_windowless() -> None:
     sys.stdout = sys.stderr = f
 
 
+def _mac_name_and_icon() -> None:
+    """On a Mac the app runs inside Python: without this, the menu bar says "python" and the Dock
+    shows a blank icon."""
+    if sys.platform != "darwin":
+        return
+    try:
+        from AppKit import NSApplication, NSImage
+        from Foundation import NSBundle
+
+        bundle = NSBundle.mainBundle()
+        for info in (bundle.localizedInfoDictionary(), bundle.infoDictionary()):
+            if info is not None:
+                info["CFBundleName"] = "WhisCriber"
+        icon = os.environ.get("WHISCRIBER_ICON")
+        if icon and os.path.exists(icon):
+            NSApplication.sharedApplication().setApplicationIconImage_(NSImage.alloc().initWithContentsOfFile_(icon))
+    except Exception:  # noqa: BLE001 - only looks; the app works without it
+        pass
+
+
 def run(project: Path | None = None, browser: bool = False, port: int = 0):
     _log_to_file_if_windowless()
     server, th, url = start_server(project, port, window=not browser)
@@ -95,6 +115,7 @@ def run(project: Path | None = None, browser: bool = False, port: int = 0):
     api = _JsApi()
     api._window = webview.create_window("WhisCriber", url, width=1440, height=900, min_size=(1000, 640),
                                        js_api=api, text_select=True)
+    _mac_name_and_icon()
     webview.start()  # blocks until the window is closed
     server.should_exit = True
     th.join(timeout=5)

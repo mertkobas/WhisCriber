@@ -19,14 +19,14 @@ LOG="$HOME_DIR/setup.log"
 VERSION="$(cat "$RES/app/VERSION")"
 mkdir -p "$HOME_DIR"
 
-export WHISCRIBER_HOME="$HOME_DIR" WHISCRIBER_APPDIR="$APP" WHISCRIBER_UV="$RES/uv"
+export WHISCRIBER_HOME="$HOME_DIR" WHISCRIBER_APPDIR="$APP" WHISCRIBER_UV="$RES/uv" WHISCRIBER_ICON="$RES/whiscriber.icns"
 export UV_PROJECT_ENVIRONMENT="$VENV" UV_PYTHON_INSTALL_DIR="$HOME_DIR/python" UV_PYTHON_PREFERENCE=only-managed
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME_DIR/cache}" UV_NO_PROGRESS=1 PYTHONIOENCODING=utf-8
 # Apps started from the Finder do not see programs installed with Homebrew (ffmpeg, ollama).
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-say() {  # a message window; $2 = button. Never blocks the caller when started with &
-  /usr/bin/osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "WhisCriber" buttons {item 2 of argv} default button 1 giving up after 900' -e 'end run' "$1" "$2" >/dev/null 2>&1
+say() {  # a message window; $2 = button. "exec": with & the message is its own process, closed by kill
+  exec /usr/bin/osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "WhisCriber" buttons {item 2 of argv} default button 1 giving up after 900' -e 'end run' "$1" "$2" >/dev/null 2>&1
 }
 
 if [ ! -x "$VENV/bin/python" ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$VERSION" ]; then
@@ -38,10 +38,9 @@ if [ ! -x "$VENV/bin/python" ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$VERSION" 
     "$RES/uv" sync --frozen --no-dev --inexact --project "$APP"
   } >>"$LOG" 2>&1
   CODE=$?
-  kill "$MSG" 2>/dev/null
-  pkill -P "$MSG" 2>/dev/null
+  kill "$MSG" 2>/dev/null  # close the "Setting up" message
   if [ $CODE -ne 0 ]; then
-    say "WhisCriber could not finish setting up. Check the internet connection and open WhisCriber again. Details are in: $LOG" "OK"
+    (say "WhisCriber could not finish setting up. Check the internet connection and open WhisCriber again. Details are in: $LOG" "OK")
     exit 1
   fi
   printf '%s' "$VERSION" >"$STAMP"
