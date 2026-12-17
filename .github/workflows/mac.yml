@@ -9,7 +9,13 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest  # an Apple-chip Mac; GitHub retires named versions over time
+    # An Apple-chip Mac and an Intel Mac: the app is made for both. GitHub retires named versions
+    # over time, and Apple-chip Macs are sometimes all busy.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -37,5 +43,5 @@ jobs:
           sleep 25; screencapture -x dist/mac-window.png; cat "$WHISCRIBER_HOME/logs/app.log"; kill %1
       - uses: actions/upload-artifact@v4
         with:
-          name: WhisCriber-mac
+          name: WhisCriber-${{ matrix.os }}
           path: dist/*
