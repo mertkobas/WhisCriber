@@ -95,7 +95,10 @@ def _mac_name_and_icon() -> None:
                 info["CFBundleName"] = "WhisCriber"
         icon = os.environ.get("WHISCRIBER_ICON")
         if icon and os.path.exists(icon):
-            NSApplication.sharedApplication().setApplicationIconImage_(NSImage.alloc().initWithContentsOfFile_(icon))
+            from PyObjCTools import AppHelper
+
+            image = NSImage.alloc().initWithContentsOfFile_(icon)
+            AppHelper.callAfter(NSApplication.sharedApplication().setApplicationIconImage_, image)  # on the main thread
     except Exception:  # noqa: BLE001 - only looks; the app works without it
         pass
 
@@ -116,6 +119,7 @@ def run(project: Path | None = None, browser: bool = False, port: int = 0):
     api._window = webview.create_window("WhisCriber", url, width=1440, height=900, min_size=(1000, 640),
                                        js_api=api, text_select=True)
     _mac_name_and_icon()
-    webview.start()  # blocks until the window is closed
+    # the Dock icon only holds once the app is running, so it is set again from inside it
+    webview.start(_mac_name_and_icon if sys.platform == "darwin" else None)  # blocks until the window is closed
     server.should_exit = True
     th.join(timeout=5)
