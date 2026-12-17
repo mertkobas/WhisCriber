@@ -53,9 +53,12 @@ plutil -lint "$BUNDLE/Contents/Info.plist"
 
 # 4. Sign. Without an Apple developer certificate this is only a local ("ad hoc") signature: people
 #    confirm once, under System Settings > Privacy & Security, that they want to open the app.
+xattr -cr "$BUNDLE"  # Finder information or similar on a file makes signing fail
+set -x
 codesign --force --sign "${MAC_SIGN_IDENTITY:--}" "$RES/uv"
-codesign --force --sign "${MAC_SIGN_IDENTITY:--}" "$BUNDLE"
-codesign --verify --strict "$BUNDLE"
+codesign --force --sign "${MAC_SIGN_IDENTITY:--}" "$BUNDLE" 2>&1
+codesign --verify --deep --verbose=2 "$BUNDLE" 2>&1
+set +x
 
 # 5. Disk image: the app next to the Applications folder
 mkdir -p build/mac/dmg && cp -R "$BUNDLE" build/mac/dmg/ && ln -sf /Applications build/mac/dmg/Applications
