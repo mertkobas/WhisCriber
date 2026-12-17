@@ -22,7 +22,21 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with: { enable-cache: false }
       - name: ffmpeg
+        if: runner.arch == 'ARM64'
         run: brew install ffmpeg
+      - name: ffmpeg (Intel Mac)
+        # Homebrew has no ready-made packages for Intel Macs any more ("Tier 3"): it builds ffmpeg
+        # and ~18 dependencies from source, longer than this job may run. conda-forge's GPL build
+        # has what the tests use (libx264, aac, lavfi, ffprobe).
+        if: runner.arch == 'X64'
+        run: |
+          curl -fsSL https://micro.mamba.pm/api/micromamba/osx-64/latest | tar -xj -C "$RUNNER_TEMP" bin/micromamba
+          "$RUNNER_TEMP/bin/micromamba" create -y -q -r "$RUNNER_TEMP/mamba" -p "$RUNNER_TEMP/ffmpeg-env" \
+            -c conda-forge "ffmpeg=*=gpl*"
+          mkdir -p "$RUNNER_TEMP/ffmpeg-bin"
+          ln -s "$RUNNER_TEMP/ffmpeg-env/bin/ffmpeg" "$RUNNER_TEMP/ffmpeg-env/bin/ffprobe" "$RUNNER_TEMP/ffmpeg-bin/"
+          echo "$RUNNER_TEMP/ffmpeg-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ffmpeg-bin/ffmpeg" -hide_banner -encoders | grep -E " (libx264|aac) "
       - name: Tests
         run: uv run pytest -q
       - name: Build
