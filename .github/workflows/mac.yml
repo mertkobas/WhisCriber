@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-14  # Apple chip; macos-15 was often without a free machine
+    runs-on: macos-latest  # an Apple-chip Mac; GitHub retires named versions over time
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
