@@ -236,7 +236,10 @@ uv run whiscriber app <project>         # open the app (add --browser to use a w
 The Mac app is built on a Mac with `bash scripts/build_mac.sh`, or by GitHub
 (Actions → *Mac app* → *Run workflow*, see `.github/workflows/mac.yml`), which also
 starts it once as a check. Transcribing needs an Apple chip and macOS 14 or newer;
-reviewing works on any Mac with macOS 13.
+reviewing works on any Mac with macOS 13. On a Mac, Whisper runs on the Apple chip's GPU with
+[mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) (part of the `cpu`
+extra there), on the same speech stretches WhisperX finds; word timing and speaker separation
+run on the processor.
 
 The version number is in `pyproject.toml` and `src/whiscriber/__init__.py`.
 Raise it for every installer, so installed copies update their environment.

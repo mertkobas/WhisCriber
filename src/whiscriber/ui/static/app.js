@@ -190,7 +190,7 @@ function renderRoleChoice() {
         <div class="pcard role" data-role="transcribe" tabindex="0" role="button">
           <strong>I transcribe recordings here</strong>
           <div class="muted">Turn videos into transcripts on this computer, and review them.</div>
-          <div class="muted">Needs a one-time download of about 8 GB. A graphics card (NVIDIA) is strongly recommended.</div>
+          <div class="muted">Needs a one-time download of about 8 GB. An NVIDIA graphics card or a Mac with an Apple chip is strongly recommended.</div>
         </div>
       </div>
     </div>`;
@@ -380,7 +380,10 @@ async function renderSetup() {
   const E = st.engine, M = st.models, O = st.ollama, H = st.hf, busy = st.task.running;
   const SK = st.speakers_skipped && !M.diarization.present;  // skipped, and not installed anyway
   const mac = st.platform === "darwin";
-  const gpu = mac ? "Macs transcribe on the processor" : E.gpu?.name ? `${esc(E.gpu.name)} (${Math.round(E.gpu.memory_mb / 1024)} GB)` : "no NVIDIA graphics card found";
+  const gpu = mac ? (E.recommended === "mlx" ? "Apple chip (Whisper runs on its GPU)" : "Macs transcribe on the processor")
+    : E.gpu?.name ? `${esc(E.gpu.name)} (${Math.round(E.gpu.memory_mb / 1024)} GB)` : "no NVIDIA graphics card found";
+  const VARIANT = { cuda: "NVIDIA GPU (CUDA 12.8)", mlx: "Apple chip GPU (MLX)", cpu: "CPU" };
+  const upgrade = E.installed && E.recommended === "mlx" && E.variant !== "mlx";  // installed before Apple GPU support
   const dis = busy ? "disabled" : "";
   view.innerHTML = `
     <div class="home" style="max-width:900px">
@@ -391,11 +394,13 @@ async function renderSetup() {
 
       <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>1 · Transcription engine</h2>${E.installed ? OK : MISSING()}</div>
         <p class="muted">PyTorch + WhisperX. Graphics card: <strong>${gpu}</strong>.
-          ${E.installed ? `Installed: <strong>${E.variant === "cuda" ? "NVIDIA GPU (CUDA 12.8)" : "CPU"}</strong>.` :
-            E.recommended === "cuda" ? "Recommended: the NVIDIA GPU version (much faster)." : "The CPU version will be used (slower: a 10-minute recording may take 10+ minutes; the model large-v3-turbo is faster)."}
+          ${E.installed ? `Installed: <strong>${VARIANT[E.variant] || "CPU"}</strong>.${upgrade ? " Install again to let Whisper use the Apple chip's GPU (faster)." : ""}` :
+            E.recommended === "cuda" ? "Recommended: the NVIDIA GPU version (much faster)." :
+            E.recommended === "mlx" ? "Whisper will run on the Apple chip's GPU (MLX); word timing and speaker separation on the processor." :
+            "The CPU version will be used (slower: a 10-minute recording may take 10+ minutes; the model large-v3-turbo is faster)."}
           About 3 GB to download.${E.possible === false ? ` <strong>This Mac cannot transcribe</strong> (that needs an Apple chip and macOS 14 or newer), but it can review projects that were transcribed on another computer.` : ""}</p>
         <div class="btns">
-          <button data-step="engine" data-variant="${E.recommended}" class="${E.installed ? "" : "primary"}" ${dis || (E.possible === false ? "disabled" : "")}>${E.installed ? "Reinstall" : "Install"} (${E.recommended === "cuda" ? "NVIDIA GPU" : "CPU"})</button>
+          <button data-step="engine" data-variant="${E.recommended}" class="${E.installed && !upgrade ? "" : "primary"}" ${dis || (E.possible === false ? "disabled" : "")}>${E.installed ? "Reinstall" : "Install"} (${{ cuda: "NVIDIA GPU", mlx: "Apple GPU" }[E.recommended] || "CPU"})</button>
           ${E.recommended === "cuda" ? `<button data-step="engine" data-variant="cpu" ${dis}>Install CPU version instead</button>` : ""}</div></div>
 
       <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>2 · ffmpeg (reads video and audio)</h2>${st.ffmpeg.path ? OK : MISSING()}</div>
