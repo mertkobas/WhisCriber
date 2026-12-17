@@ -9,6 +9,13 @@
 # The heavy transcription engine is installed later from the app's Setup page.
 # Nothing is written inside the app itself, so it can stay where the user put it.
 set -u
+# The Finder may start an app whose program is a script under Rosetta (as Intel) on an Apple-chip
+# Mac. uv would then install Intel Python, for which there is no transcription engine: start again
+# natively. (sysctl.proc_translated is 1 only under Rosetta.)
+if [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = "1" ] && [ -z "${WHISCRIBER_NATIVE:-}" ]; then
+  export WHISCRIBER_NATIVE=1
+  exec /usr/bin/arch -arm64 /bin/bash "${BASH_SOURCE[0]}" "$@"
+fi
 CONTENTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RES="$CONTENTS/Resources"
 HOME_DIR="${WHISCRIBER_HOME:-$HOME/Library/Application Support/WhisCriber}"
@@ -28,6 +35,13 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 say() {  # a message window; $2 = button. "exec": with & the message is its own process, closed by kill
   exec /usr/bin/osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "WhisCriber" buttons {item 2 of argv} default button 1 giving up after 900' -e 'end run' "$1" "$2" >/dev/null 2>&1
 }
+
+# A private Python made under Rosetta (WhisCriber 0.10.0 and older) is Intel: make it again.
+if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ] && [ -x "$VENV/bin/python" ] &&
+   ! /usr/bin/file -L "$VENV/bin/python" | grep -q arm64; then
+  echo "=== $(date '+%Y-%m-%d %H:%M:%S') Intel Python on an Apple-chip Mac: setting up again" >>"$LOG"
+  rm -rf "$VENV" "$HOME_DIR/python"
+fi
 
 if [ ! -x "$VENV/bin/python" ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$VERSION" ]; then
   say "Setting up WhisCriber $VERSION. This takes 1-2 minutes and needs the internet. WhisCriber opens by itself when it is ready." "Hide this message" &

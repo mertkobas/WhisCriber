@@ -11,6 +11,8 @@
   <key>CFBundleIconFile</key><string>whiscriber</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <!-- start natively on Apple-chip Macs, not under Rosetta (see launcher.sh) -->
+  <key>LSArchitecturePriority</key><array><string>arm64</string><string>x86_64</string></array>
   <key>NSHighResolutionCapable</key><true/>
   <!-- the window shows a page served by the app itself on this computer -->
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
