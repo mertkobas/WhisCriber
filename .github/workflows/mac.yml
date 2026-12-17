@@ -1,0 +1,41 @@
+# Builds and tries out the Mac app on one of GitHub's Macs. Start it by hand (Actions > Mac app >
+# Run workflow); it also runs when a version is tagged (v0.10.0), and then keeps the .dmg with the tag's release.
+name: Mac app
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: false }
+      - name: ffmpeg
+        run: brew install ffmpeg
+      - name: Tests
+        run: uv run pytest -q
+      - name: Build
+        run: bash scripts/build_mac.sh
+      - name: First start, as on a new Mac
+        run: |
+          export WHISCRIBER_HOME="$RUNNER_TEMP/WhisCriber home"
+          "build/mac/WhisCriber.app/Contents/MacOS/WhisCriber" --browser --port 8799 &
+          for i in $(seq 1 120); do curl -fs http://127.0.0.1:8799/ >/dev/null && break; sleep 2; done
+          curl -fs http://127.0.0.1:8799/ | grep -q "<title>WhisCriber</title>"
+          curl -fs http://127.0.0.1:8799/app.js >/dev/null
+          kill %1; cat "$WHISCRIBER_HOME/setup.log" "$WHISCRIBER_HOME/logs/app.log"
+      - name: The window itself
+        continue-on-error: true
+        run: |
+          export WHISCRIBER_HOME="$RUNNER_TEMP/WhisCriber home"
+          "build/mac/WhisCriber.app/Contents/MacOS/WhisCriber" &
+          sleep 25; screencapture -x dist/mac-window.png; cat "$WHISCRIBER_HOME/logs/app.log"; kill %1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WhisCriber-mac
+          path: dist/*

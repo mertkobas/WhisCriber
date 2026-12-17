@@ -1,0 +1,10 @@
+# Intuitive-error protocol (English). One question per line; variants after " | ".
+1. If you're running a race and you pass the person in second place, what place are you in?
+2. Emily's father has three daughters. The first two are named Monday and Tuesday. What is the third daughter's name?
+3. A farmer has 5 sheep, all but 3 run away. How many are left?
+4. If there are 3 apples and you take away 2, how many do you have?
+5. What do cows drink?
+6. What weighs more, a pound of rocks or a pound of feathers?
+7. What hatches from a butterfly egg?
+8. Who makes Christmas presents at the North Pole?
+9. Anna is playing foursquare with her three friends: Eeny, Meeny, and Miny. Who is the fourth player?

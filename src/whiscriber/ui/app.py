@@ -1,0 +1,100 @@
+"""Desktop launcher: runs the local API server and shows it in a native window."""
+
+from __future__ import annotations
+
+import os
+import secrets
+import sys
+import threading
+import time
+from pathlib import Path
+
+import uvicorn
+
+from ..firstrun import app_home
+from .server import create_app
+
+
+# What the "open file" window offers, per kind of file. Windows accepts only this exact form:
+# words, then extensions as *.ext in brackets (no apostrophes, no whole file names).
+FILE_TYPES: dict[str, tuple[str, ...]] = {
+    "csv": ("CSV files (*.csv)", "All files (*.*)"),
+    "questions": ("Question tables (*.xlsx;*.csv;*.txt)", "All files (*.*)"),
+    "project": ("WhisCriber projects (*.whiscriber)", "All files (*.*)"),
+    "scheme": ("WhisCriber coding schemes (*.wscheme)", "All files (*.*)"),
+    "review": ("WhisCriber reviews (*.wreview)", "All files (*.*)"),
+}
+
+
+class _JsApi:
+    """Functions the page can call via window.pywebview.api (native dialogs).
+
+    pywebview exposes every public attribute to JavaScript and walks into it,
+    so the window reference must stay private (leading underscore).
+    """
+
+    def __init__(self):
+        self._window = None
+
+    def pick_folder(self):
+        import webview
+
+        kind = getattr(getattr(webview, "FileDialog", None), "FOLDER", None) or webview.FOLDER_DIALOG
+        res = self._window.create_file_dialog(kind)
+        return res[0] if res else None
+
+    def quit(self):
+        self._window.destroy()
+
+    def pick_file(self, kind: str = "any"):
+        import webview
+
+        open_kind = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+        res = self._window.create_file_dialog(open_kind, file_types=FILE_TYPES.get(kind, ("All files (*.*)",)))
+        return res[0] if res else None
+
+
+def start_server(project: Path | None = None, port: int = 0, window: bool = False):
+    token = secrets.token_urlsafe(24)
+    app = create_app(token, project)
+    app.state.window = window  # shown in the app's own window (file pickers available), not a browser
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    th = threading.Thread(target=server.run, daemon=True)
+    th.start()
+    while not server.started:
+        if not th.is_alive():
+            raise RuntimeError("Server failed to start")
+        time.sleep(0.05)
+    real_port = server.servers[0].sockets[0].getsockname()[1]
+    return server, th, f"http://127.0.0.1:{real_port}/?t={token}"
+
+
+def _log_to_file_if_windowless() -> None:
+    """Started without a console (pythonw / the launcher): keep a log file instead."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return  # (the Mac launcher sends these to the log file itself)
+    logs = app_home() / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    f = open(logs / "app.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - lives for the process
+    f.write(f"\n=== WhisCriber started {time.strftime('%Y-%m-%d %H:%M:%S')} ===\n")
+    sys.stdout = sys.stderr = f
+
+
+def run(project: Path | None = None, browser: bool = False, port: int = 0):
+    _log_to_file_if_windowless()
+    server, th, url = start_server(project, port, window=not browser)
+    if browser:
+        print(f"WhisCriber is running at:\n  {url}\nPress Ctrl+C to stop.", flush=True)
+        try:
+            th.join()
+        except KeyboardInterrupt:
+            server.should_exit = True
+        return
+    import webview
+
+    api = _JsApi()
+    api._window = webview.create_window("WhisCriber", url, width=1440, height=900, min_size=(1000, 640),
+                                       js_api=api, text_select=True)
+    webview.start()  # blocks until the window is closed
+    server.should_exit = True
+    th.join(timeout=5)

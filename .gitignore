@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+samples/
+spike_output/
+# Never commit research data or projects
+*.mp4
+*.wav
+*.m4a
+*.mov
+projects/
+build/
+dist/

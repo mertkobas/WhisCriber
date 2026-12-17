@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhisCriber</title>
+<meta name="description" content="Transcribe research recordings on your own computer, find the answers or words you study, check them next to the video, and export tables. Nothing is uploaded.">
+<meta property="og:title" content="WhisCriber">
+<meta property="og:description" content="Transcribe, code and time what people say in research recordings, on your own computer.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="index.html"><svg viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#2458c6"/><g fill="#fff"><rect x="52" y="93" width="20" height="70" rx="10"/><rect x="86" y="63" width="20" height="130" rx="10"/><rect x="120" y="43" width="20" height="170" rx="10"/><rect x="154" y="73" width="20" height="110" rx="10"/><rect x="188" y="98" width="20" height="60" rx="10"/></g></svg>WhisCriber</a>
+  <a class="hide" href="#features">What it does</a>
+  <a class="hide" href="#privacy">Privacy</a>
+  <a href="guide.html">User guide</a>
+  <a class="btn compact" href="#download">Download</a>
+</div></header>
+
+<main>
+<section class="hero">
+  <div class="lead">
+    <h1>From interview video to a table of coded, timed answers</h1>
+    <div>
+      <p>WhisCriber transcribes research recordings, finds the answers or words you study, and lets you check every one next to the video. It all runs on your own computer.</p>
+      <div class="cta"><a class="btn mark" data-repo="/releases/latest" href="#download">Download for Windows</a><a href="guide.html#first">See how a project works</a></div>
+    </div>
+  </div>
+  <div class="rec">
+    <div class="tier said" aria-hidden="true"></div>
+    <div class="tier wave" role="img" aria-label="The sound of a twelve-second interview clip. WhisCriber has marked two questions, the pauses of 1.28 and 1.70 seconds before each reply, and the two answers: Milk, and No, they live at the South Pole."><svg preserveAspectRatio="none"></svg><div id="head"></div></div>
+    <div class="tier found" aria-hidden="true" style="margin-top:12px"></div>
+    <div class="recbar"><div class="in"><button id="play" type="button"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M0 0l14 8L0 16z" fill="currentColor"/></svg><span>Play this clip</span></button>WhisCriber's own result on our demo interview, which uses computer voices and invented answers.</div></div>
+  </div>
+</section>
+
+<section class="band" id="features"><div class="in">
+  <div class="headrow">
+    <h2>Check every answer next to the video</h2>
+    <p>The transcript follows the recording word by word. Automatic answers are yellow until you accept them with one key; then they turn green and no later run changes them.</p>
+  </div>
+  <img src="img/review.webp" width="2160" height="1350" alt="The review window: video, timeline and waveform on the left, the transcript with marked questions and answers on the right.">
+  <ul class="notes">
+    <li><b>Your questions</b>Paste the protocol from Excel. WhisCriber finds where each question is asked, also when it is reworded, and suggests the reply.</li>
+    <li><b>Scores</b>Define your own answer categories and points. A repeated answer by the experimenter is ignored.</li>
+    <li><b>Missed speech</b>If a quiet reply is missing, let it listen to just that stretch again, or type the line.</li>
+    <li><b>Safe edits</b>Each change is saved at once, can be undone, and is logged with the reviewer's name.</li>
+  </ul>
+</div></section>
+
+<section class="band tinted"><div class="in">
+  <div class="split">
+    <div><h3>Find every use of a word</h3>
+      <p>List the words you study in categories, such as reasons or mental state words. WhisCriber finds each use with its start and end, and a view shows only those moments.</p>
+      <p>Correct a misheard word in the transcript and the list follows.</p></div>
+    <img src="img/targets.webp" width="1080" height="722" loading="lazy" alt="The target word table: the categories Reasons and Animals, their words, and how often each was found.">
+  </div>
+  <div class="split rev">
+    <div><h3>Use your own coding scheme</h3>
+      <p>Define codes like “Hesitation” or “Prompted”, with an explanation for your coders. Select a line or a few words, press <kbd>K</kbd> and the code's number.</p>
+      <p>A second coder works blind, with a separate set of codes.</p></div>
+    <img src="img/codes.webp" width="1080" height="555" loading="lazy" alt="The custom code table: each code with its key, colour, explanation and how often it was used.">
+  </div>
+  <div class="split">
+    <div><h3>Set onsets by ear and by eye</h3>
+      <p>Step through the sound frame by frame on a waveform or spectrogram. Where the sound starts before the automatic onset, the line is marked for you to check.</p>
+      <p>Latency is measured from the end of the question to the start of the answer.</p></div>
+    <div style="display:grid;gap:10px"><img src="img/sound.webp" width="913" height="210" loading="lazy" alt="Waveform of an answer with its words, the start in green and the end in red."><img src="img/spectrogram.webp" width="913" height="210" loading="lazy" alt="Spectrogram of the same answer."></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <div class="headrow">
+    <h2>You get a table, and you can see what still needs checking</h2>
+    <p>Here are some rows from the demo project. The last answer is wrong: WhisCriber took the experimenter's words for the child's. It says “automatic”, so you know that nobody has checked it.</p>
+  </div>
+  <table class="stack">
+    <thead><tr><th>Participant</th><th>Question</th><th>Answer</th><th>Category</th><th class="n">Answer onset</th><th class="n">Latency</th><th>Coding</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Participant">P01</td><td data-l="Question">What do cows drink?</td><td data-l="Answer">Milk.</td><td data-l="Category">intuitive</td><td class="n" data-l="Answer onset">12.441 s</td><td class="n" data-l="Latency">1.281 s</td><td data-l="Coding"><span class="tag ok">manual</span></td></tr>
+      <tr><td data-l="Participant">P01</td><td data-l="Question">Do penguins live at the North Pole?</td><td data-l="Answer">No, they live at the South Pole.</td><td data-l="Category">correct</td><td class="n" data-l="Answer onset">19.384 s</td><td class="n" data-l="Latency">1.701 s</td><td data-l="Coding"><span class="tag ok">manual</span></td></tr>
+      <tr><td data-l="Participant">P02</td><td data-l="Question">What do cows drink?</td><td data-l="Answer">Cows drink water.</td><td data-l="Category">correct</td><td class="n" data-l="Answer onset">13.105 s</td><td class="n" data-l="Latency">1.941 s</td><td data-l="Coding"><span class="tag ok">manual</span></td></tr>
+      <tr><td data-l="Participant">P02</td><td data-l="Question">Why do birds have feathers?</td><td data-l="Answer">So that they stay warm.</td><td data-l="Category">correct</td><td class="n" data-l="Answer onset">36.918 s</td><td class="n" data-l="Latency">1.881 s</td><td data-l="Coding"><span class="tag ok">manual</span></td></tr>
+      <tr class="bad"><td data-l="Participant">P03</td><td data-l="Question">How many months of the year have 28 days?</td><td data-l="Answer"><span class="wrong">Last one.</span></td><td data-l="Category">intuitive</td><td class="n" data-l="Answer onset">26.150 s</td><td class="n" data-l="Latency">2.924 s</td><td data-l="Coding"><span class="tag auto">automatic</span></td></tr>
+    </tbody>
+  </table>
+  <ul class="notes">
+    <li><b>For R, SPSS and Excel</b>Wide and long CSV tables and an Excel file, with scores, onsets, latencies and durations.</li>
+    <li><b>For ELAN and Praat</b>An annotation file and a TextGrid for every recording, with answers on their own tier.</li>
+    <li><b>Word by word</b>The start and end of every word, as a table or as JSON for your own scripts.</li>
+    <li><b>Reliability</b>Give a second reviewer an independent copy, then get Cohen's kappa between coders, or between a coder and the automatic coding, with a methods paragraph.</li>
+  </ul>
+</div></section>
+
+<section class="band blue" id="privacy"><div class="in split">
+  <div><h2>Recordings stay on your computer</h2>
+    <p style="margin-top:18px">Speech recognition and the language model that finds answers both run locally. There is no account, no cloud service and no usage tracking.</p></div>
+  <ul>
+    <li>Your original videos are never changed. Each project keeps its own playback copies.</li>
+    <li>Projects cannot be created in OneDrive, Dropbox or similar folders by accident.</li>
+    <li>The internet is needed to download the program and its models, not to use them.</li>
+    <li>Assistants can review a shared project folder on any Windows computer, with no models to download.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="download"><div class="in">
+  <div class="headrow"><h2>Download and install</h2><p>No administrator rights are needed. The <a href="guide.html#install">user guide</a> describes each step.</p></div>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Download and run <code>WhisCriber-Setup</code>. If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>: the installer is not signed yet.</li>
+        <li>Start WhisCriber and say how you will use it: <b>I only review</b>, or <b>I transcribe recordings here</b>.</li>
+        <li>To transcribe, let the Setup page download the speech engine and models once.</li>
+      </ol>
+      <p style="margin-top:24px"><a class="btn" data-repo="/releases/latest" href="#download">Download for Windows</a></p>
+      <p class="note" id="soon">You are looking at a copy on your own computer. The download buttons start working when the site is on GitHub.</p>
+    </div>
+    <table>
+      <tbody>
+        <tr><th>Windows</th><td>10 or 11, 64-bit</td></tr>
+        <tr><th>To review</th><td>Any computer</td></tr>
+        <tr><th>To transcribe</th><td>About 8 GB of disk space. An NVIDIA graphics card is strongly recommended: without one, 10 minutes of video can take 10 minutes or more.</td></tr>
+        <tr><th>To find answers</th><td>The free <a href="https://ollama.com">Ollama</a> app and a 10 GB model. Without them, a simple rule suggests the answers.</td></tr>
+        <tr><th>Speaker labels</th><td>Optional; needs a free Hugging Face account once</td></tr>
+        <tr><th>Languages</th><td>24 in the menu, including English, German, Turkish, Spanish and Chinese. English is the best tested.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+
+<section class="band tinted" id="cite"><div class="in cols">
+  <div><h2>Using it in a paper</h2></div>
+  <div>
+    <p>Say which steps were automatic and which were checked by a person. The reliability report writes a methods paragraph you can adapt. Please also credit the models WhisCriber is built on:</p>
+    <p class="small" style="max-width:none">Whisper (Radford et al., 2023). Robust speech recognition via large-scale weak supervision.<br>WhisperX (Bain et al., 2023). WhisperX: Time-accurate speech transcription of long-form audio.<br>pyannote.audio, community-1 speaker diarization (CC BY 4.0), if you used speaker labels.<br>Gemma (Google), if answers were found automatically.</p>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="in"><span>WhisCriber</span><a href="guide.html">User guide</a><a data-repo="" href="#download">Source code</a><a data-repo="/issues" href="#download">Report a problem</a></div></footer>
+<script src="demo.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

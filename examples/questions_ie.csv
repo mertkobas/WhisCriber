@@ -1,0 +1,10 @@
+id,text,correct,intuitive
+Q1,"If you're running a race and you pass the person in second place, what place are you in?",second; second place,first; first place
+Q2,"Emily's father has three daughters. The first two are named Monday and Tuesday. What is the third daughter's name?",Emily,Wednesday; Thursday; Tuesday; Monday; Friday; Saturday; Sunday
+Q3,"A farmer has 5 sheep, all but 3 run away. How many are left?",3,2
+Q4,"If there are 3 apples and you take away 2, how many do you have?",2,1
+Q5,What do cows drink?,water,milk
+Q6,"What weighs more, a pound of rocks or a pound of feathers?",same; equal; neither; both,rocks; rock; stones
+Q7,What hatches from a butterfly egg?,caterpillar; larva; larvae,butterfly
+Q8,Who makes Christmas presents at the North Pole?,elves; elf; parents; mom; dad; nobody; no one,Santa
+Q9,"Anna is playing foursquare with her three friends: Eeny, Meeny, and Miny. Who is the fourth player?",Anna,Mo; Moe; Mom

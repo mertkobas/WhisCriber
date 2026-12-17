@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhisCriber</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#2458c6"/><rect x="52" y="93" width="20" height="70" rx="10" fill="#fff"/><rect x="86" y="63" width="20" height="130" rx="10" fill="#fff"/><rect x="120" y="43" width="20" height="170" rx="10" fill="#fff"/><rect x="154" y="73" width="20" height="110" rx="10" fill="#fff"/><rect x="188" y="98" width="20" height="60" rx="10" fill="#fff"/></svg><span>WhisCriber</span></a>
+    <nav id="menubar" class="menubar" aria-label="Menu"></nav>
+    <nav id="crumbs" class="crumbs"></nav>
+    <div class="spacer"></div>
+    <span id="save-status" class="save-status" aria-live="polite"></span>
+    <button id="others" class="chip others" hidden title="Click for what this means"></button>
+    <a id="setup-link" class="chip" href="#/setup" title="Install / check the transcription engine, models and tools">⚙ Setup</a>
+    <button id="reviewer-btn" class="chip" title="Your name is recorded with every edit"></button>
+  </header>
+  <main id="view"></main>
+
+  <dialog id="dlg">
+    <form method="dialog" class="dlg-form">
+      <h2 id="dlg-title"></h2>
+      <p id="dlg-text"></p>
+      <input id="dlg-input" autocomplete="off">
+      <div class="dlg-actions">
+        <!-- OK first so Enter chooses it; displayed on the right via row-reverse -->
+        <button value="ok" id="dlg-ok" class="primary">OK</button>
+        <button value="cancel" id="dlg-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="modal"><div id="modal-body"></div></dialog>
+
+  <dialog id="help">
+    <h2>Keyboard shortcuts</h2>
+    <div class="help-cols">
+      <table>
+        <tr><th colspan="2">Playing</th></tr>
+        <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr>
+        <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>One frame back / forward (pauses)</td></tr>
+        <tr><td><kbd>J</kbd> / <kbd>L</kbd></td><td>Back / forward 3 seconds</td></tr>
+        <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></td><td>Slower / normal / faster</td></tr>
+        <tr><td><kbd>R</kbd></td><td>Repeat (loop) the selected segment on/off</td></tr>
+        <tr><th colspan="2">Moving</th></tr>
+        <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Previous / next segment (jumps video)</td></tr>
+        <tr><td colspan="2" class="muted">While playing, the selection follows the audio.</td></tr>
+        <tr><td>Click a word</td><td>Jump video to that word</td></tr>
+      </table>
+      <table>
+        <tr><th colspan="2">Editing the selected segment</th></tr>
+        <tr><td><kbd>Enter</kbd></td><td>Edit text</td></tr>
+        <tr><td><kbd>1</kbd>…<kbd>9</kbd>, <kbd>0</kbd></td><td>Mark as the answer to Q1…Q9, Q10. On a suggested (yellow) answer: accept it. Again: remove.
+          With words highlighted by the mouse: only those words are the answer.</td></tr>
+        <tr><td><kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>9</kbd>, <kbd>0</kbd></td><td>This line is where Q1…Q9, Q10 is asked. More lines add to it. Again on a line: remove it.
+          With words highlighted by the mouse: only those words are the question.</td></tr>
+        <tr><td><kbd>K</kbd></td><td>Put one of your custom codes on the line (or on the highlighted words); then press its number</td></tr>
+        <tr><td><kbd>N</kbd></td><td>Next answer to check</td></tr>
+        <tr><td><kbd>S</kbd></td><td>Start the line where its sound begins (◂ marker)</td></tr>
+        <tr><td><kbd>U</kbd></td><td>Next line whose onset should be checked (◂ marker)</td></tr>
+        <tr><td><kbd>C</kbd></td><td>Confirm as correct</td></tr>
+        <tr><td>Click speaker label</td><td>Change the line's speaker</td></tr>
+        <tr><td><kbd>Z</kbd></td><td>Merge with next segment</td></tr>
+        <tr><td><kbd>A</kbd> / <kbd>D</kbd></td><td>Set start (onset) / end (offset) to the current video time</td></tr>
+        <tr><td><kbd>Insert</kbd></td><td>New line at the video position: type what is said</td></tr>
+        <tr><td><kbd>I</kbd></td><td>Missing speech: add a line here and type what was said</td></tr>
+        <tr><td><kbd>H</kbd></td><td>Missing speech: let Whisper listen to this stretch again</td></tr>
+        <tr><td><kbd>Delete</kbd></td><td>Delete segment</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo last change</td></tr>
+        <tr><th colspan="2">While typing</th></tr>
+        <tr><td><kbd>Enter</kbd> / <kbd>Esc</kbd></td><td>Save / cancel</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Save and edit next segment</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td>Play / pause</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>J</kbd> / <kbd>Alt</kbd>+<kbd>L</kbd></td><td>Back / forward 3 seconds</td></tr>
+        <tr><td><kbd>Alt</kbd>+<kbd>S</kbd></td><td>Split at the cursor</td></tr>
+      </table>
+    </div>
+    <form method="dialog"><button class="primary">Close</button></form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

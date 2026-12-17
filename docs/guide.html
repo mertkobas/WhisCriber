@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhisCriber user guide</title>
+<meta name="description" content="How to install WhisCriber, set up a project, transcribe, review, code, check reliability and export.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="index.html"><svg viewBox="0 0 256 256" aria-hidden="true"><rect x="8" y="8" width="240" height="240" rx="56" fill="#2458c6"/><g fill="#fff"><rect x="52" y="93" width="20" height="70" rx="10"/><rect x="86" y="63" width="20" height="130" rx="10"/><rect x="120" y="43" width="20" height="170" rx="10"/><rect x="154" y="73" width="20" height="110" rx="10"/><rect x="188" y="98" width="20" height="60" rx="10"/></g></svg>WhisCriber</a>
+  <a class="hide" href="index.html#features">What it does</a>
+  <a class="hide" href="index.html#privacy">Privacy</a>
+  <a href="guide.html">User guide</a>
+  <a class="btn compact" href="index.html#download">Download</a>
+</div></header>
+
+<div class="ghead band" style="padding-block:clamp(30px,4vw,56px)"><div class="in"><h1>User guide</h1><p>From installing WhisCriber to the tables for your analysis. The pictures show an invented interview with computer voices.</p></div></div>
+<nav class="toc" aria-label="Sections"><div class="in">
+  <a href="#install">Install</a><a href="#first">First project</a><a href="#review">Review</a><a href="#words">Words and codes</a><a href="#onsets">Onsets</a><a href="#reliability">Reliability</a><a href="#export">Export</a><a href="#assistants">Assistants</a><a href="#keys">Keys</a><a href="#problems">Problems</a>
+</div></nav>
+
+<main class="band"><div class="in guide">
+<section id="install"><h2>Install</h2><div>
+  <ol>
+    <li>Download <code>WhisCriber-Setup</code> from the <a data-repo="/releases/latest" href="index.html#download">download page</a> and run it. It installs for your user account only, so you need no administrator rights.</li>
+    <li>Windows may say “Windows protected your PC”, because the installer is not signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+    <li>Start WhisCriber from the Start menu. The first start takes a minute or two and needs the internet.</li>
+    <li>Choose <b>I only review</b> if recordings are transcribed on another computer. You are done. Choose <b>I transcribe recordings here</b> to go on to the Setup page.</li>
+  </ol>
+  <h3>The Setup page</h3>
+  <ol>
+    <li><b>Transcription engine.</b> Click Install. The version for your graphics card is chosen for you (about 3 GB).</li>
+    <li><b>ffmpeg.</b> One click. It reads video and audio files.</li>
+    <li><b>Speaker separation.</b> Optional: labels for who is speaking. You can skip it and add speakers later without transcribing again. It needs a free Hugging Face account, only for the download.</li>
+    <li><b>Speech models.</b> Downloaded once (about 5 GB).</li>
+    <li><b>Finding answers.</b> Optional. Install <a href="https://ollama.com">Ollama</a>, then download the model here (about 10 GB). Without it, a simple rule suggests the answers.</li>
+  </ol>
+  <p>After that, WhisCriber works offline. One exception: the first transcription in a language other than English downloads that language's word-timing model.</p>
+  <p>To update, run a newer installer. Your projects, the engine and the models stay.</p>
+</div></section>
+
+<section id="first"><h2>Your first project</h2><div>
+  <img src="img/project.webp" width="1860" height="840" loading="lazy" alt="The project page with its five steps and a table of three recordings.">
+  <ol>
+    <li><b>New project.</b> Name it, choose a folder and the spoken language. Use a folder on your own drive, not in OneDrive or Dropbox.</li>
+    <li><b>Add recordings.</b> Choose the folder with your videos or audio files. They are not copied or changed.</li>
+    <li><b>Metadata</b> (optional). A CSV file with participant IDs, conditions and so on. One column must hold the file name.</li>
+    <li><b>Questions, target words or codes.</b> Say what you are looking for. For questions, use one row per question, with the expected answers in the category columns. You can paste rows from Excel.</li>
+    <li><b>Transcribe.</b> Click Start. You can review finished recordings while the rest are running.</li>
+    <li><b>Find answers.</b> WhisCriber looks for each question and suggests the reply. Suggestions are yellow until someone checks them.</li>
+  </ol>
+  <p>Each project folder contains a <code>.whiscriber</code> file. Double-click it to open the project. The project is the whole folder, so keep its files together.</p>
+</div></section>
+
+<section id="review"><h2>Review a recording</h2><div>
+  <img src="img/review.webp" width="2160" height="1350" loading="lazy" alt="The review window, with the video and waveform on the left and the transcript on the right.">
+  <h3>Check the answers</h3>
+  <ul>
+    <li>Press <kbd>N</kbd> to go to the next answer to check. The least certain come first.</li>
+    <li>Press the question's number to accept the suggestion. It turns green and is never changed automatically again.</li>
+    <li>To correct it, select the right line, or highlight just the right words, and press the number.</li>
+    <li>Mark a question as <b>No answer</b> or <b>Not asked</b> in the Answers panel.</li>
+    <li>If a question was not found, select the line where it is asked and press <kbd>Shift</kbd> and its number.</li>
+  </ul>
+  <p>Questions 1 to 9 use the number keys, question 10 uses <kbd>0</kbd>. From question 11 on, use the <b>Answer to…</b> menu on the line.</p>
+  <h3>Correct the transcript</h3>
+  <p>Press <kbd>Enter</kbd> to edit a line. Words you leave alone keep their exact times. There is no Save button: each change is saved at once, and <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes it.</p>
+  <h3>Speech that is missing</h3>
+  <ul>
+    <li><b>Listen again.</b> Pause there and press <kbd>H</kbd>. WhisCriber transcribes just that stretch, including quiet speech.</li>
+    <li><b>Type it.</b> Press <kbd>Insert</kbd> for a new line at the video position.</li>
+    <li><b>No transcript at all.</b> Choose <b>type by hand</b> next to the recording in the project table.</li>
+  </ul>
+  <h3>See less</h3>
+  <p>The View menu shows only the questions, the target words, the coded lines or the onsets to check. Playback skips the rest.</p>
+</div></section>
+
+<section id="words"><h2>Target words and custom codes</h2><div>
+  <h3>Target words: found for you</h3>
+  <img src="img/targets.webp" width="1080" height="722" loading="lazy" style="max-width:min(100%,720px)" alt="The target word table with two categories.">
+  <p>Each row is a category and its words, separated by commas. Capital letters and punctuation do not matter, and only whole words count.</p>
+  <table class="stack"><thead><tr><th>Type</th><th>To find</th></tr></thead><tbody>
+    <tr><td data-l="Type"><code>walk*</code></td><td data-l="To find">walk, walks, walked, walking</td></tr>
+    <tr><td data-l="Type"><code>because | cause</code></td><td data-l="To find">either spelling, counted as one word</td></tr>
+    <tr><td data-l="Type"><code>I don't know</code></td><td data-l="To find">the whole phrase</td></tr>
+  </tbody></table>
+  <p>The list follows the transcript. Correct a misheard word and its hit appears or disappears. A word that is in two categories is counted in both.</p>
+  <h3>Custom codes: set by you</h3>
+  <img src="img/codes.webp" width="1080" height="555" loading="lazy" style="max-width:min(100%,720px)" alt="The custom code table with three codes.">
+  <p>Select a line, or highlight some words, then press <kbd>K</kbd> and the code's number. Click the code's label to take it off. You can rename or reorder codes at any time; what you coded stays.</p>
+</div></section>
+
+<section id="onsets"><h2>Exact onsets</h2><div>
+  <img src="img/sound.webp" width="913" height="210" loading="lazy" alt="Waveform of an answer: the start is green, the end is red.">
+  <p>Automatic onsets tend to come a little late. WhisCriber marks lines where the sound begins earlier, for example <b>◂90ms</b>. This is a suggestion; other sounds can cause it too.</p>
+  <ol>
+    <li>Press <kbd>U</kbd> to go to the next onset to check.</li>
+    <li>Set <b>Sound</b> to waveform or spectrogram, and step with <kbd>←</kbd> and <kbd>→</kbd> to hear each frame.</li>
+    <li>Press <kbd>S</kbd> to accept the suggestion, or <kbd>A</kbd> to start the line where you are. <kbd>D</kbd> sets its end.</li>
+  </ol>
+  <p><b>Reliability…</b> then <b>Onsets</b> reports how far the automatic onsets were from the ones you set by hand.</p>
+</div></section>
+
+<section id="reliability"><h2>Reliability</h2><div>
+  <h3>A second reviewer, working independently</h3>
+  <p>They get their own copy: the recordings, your questions and codes, and the automatic transcript. Your corrections and answers are not in it.</p>
+  <ol>
+    <li>On the project page, click <b>Share…</b> Write the reviewer's initials, choose the recordings (all, the ones you reviewed, or a random share such as 20%) and click <b>Make the copy</b>.</li>
+    <li>Give the copy to the reviewer, for example on a USB stick. It contains the videos, so follow your ethics rules.</li>
+    <li>The reviewer installs WhisCriber, chooses <b>I only review</b>, opens the copy, and works through the recordings.</li>
+    <li>When finished, they click <b>Send my work back…</b> This saves one small <code>.wreview</code> file without any video.</li>
+    <li>In your project, click <b>Share…</b> then <b>Add a reviewer's work</b>, and choose that file. Your own work is not changed.</li>
+  </ol>
+  <p>The report then also shows how many words are the same in your two corrected transcripts.</p>
+  <h3>A second coder on your transcript</h3>
+  <p>If only the answers should be coded twice, the second coder opens a recording in your project and sets <b>Coding</b> to <b>Independent</b>. The first coder's answers and the automatic suggestions are hidden, but your corrected transcript is shown.</p>
+  <h3>The report</h3>
+  <ol>
+    <li>On the project page, click <b>Reliability…</b> and choose two codings: the main one, the automatic one, or a second coder's.</li>
+    <li>You get Cohen's kappa and percent agreement for the answer category and for its place in the recording, per question too.</li>
+    <li><b>Save report</b> writes a summary, a table of all pairs and a methods paragraph.</li>
+  </ol>
+  <p class="note">If nearly all participants give the same kind of answer, kappa can be modest although coders agree on almost everything. Report both. Agreement on custom codes is not calculated yet.</p>
+</div></section>
+
+<section id="export"><h2>Export</h2><div>
+  <img src="img/export.webp" width="1080" height="927" loading="lazy" style="max-width:min(100%,720px)" alt="The export dialog with a tick box for each table and file format.">
+  <p>Each export goes into a new dated folder in the project, so earlier ones are kept.</p>
+  <table class="stack"><thead><tr><th>File</th><th>What is in it</th></tr></thead><tbody>
+    <tr><td data-l="File"><code>answers_wide.csv</code></td><td data-l="Contents">One row per participant</td></tr>
+    <tr><td data-l="File"><code>answers_long.csv</code></td><td data-l="Contents">One row per participant and question, for R and mixed models</td></tr>
+    <tr><td data-l="File"><code>answers.xlsx</code></td><td data-l="Contents">Both tables and the question list</td></tr>
+    <tr><td data-l="File"><code>target_words.csv</code></td><td data-l="Contents">One row for each time a target word is said; <code>target_counts.csv</code> has the totals</td></tr>
+    <tr><td data-l="File"><code>codes.csv</code></td><td data-l="Contents">One row for each coded place; <code>code_counts.csv</code> has the totals and seconds</td></tr>
+    <tr><td data-l="File"><code>transcript_words.csv</code></td><td data-l="Contents">Every word with its start and end</td></tr>
+    <tr><td data-l="File"><code>transcripts</code></td><td data-l="Contents">One file per recording: text, CSV, JSON, subtitles, ELAN, Praat</td></tr>
+  </tbody></table>
+  <p class="note"><b>Before you analyse, look at the coding column.</b> It says <code>manual</code> if a person coded or checked the answer, and <code>automatic</code> if nobody has. You can also leave unchecked answers out of the export.</p>
+  <p>Latency is the start of the answer minus the end of the question, in seconds.</p>
+</div></section>
+
+<section id="assistants"><h2>Working with assistants</h2><div>
+  <p>Reviewing needs no models and no strong computer. The project folder contains a playback copy of each recording, so the original videos are not needed either.</p>
+  <ol>
+    <li>Share the whole project folder in a way your ethics approval allows. It contains video of your participants.</li>
+    <li>The assistant installs WhisCriber, chooses <b>I only review</b>, and opens the <code>.whiscriber</code> file.</li>
+    <li>If the original videos are needed later, <b>Locate recordings…</b> finds them in their new place.</li>
+  </ol>
+  <p class="note">Two people should not work on the same recording at once: whoever saves last overwrites the other. WhisCriber shows a warning when the project is open somewhere else.</p>
+</div></section>
+
+<section id="keys"><h2>Keys</h2><div>
+  <table><thead><tr><th>Key</th><th>What it does</th></tr></thead><tbody>
+    <tr><td class="k"><kbd>Space</kbd></td><td>Play or pause</td></tr>
+    <tr><td class="k"><kbd>←</kbd> <kbd>→</kbd></td><td>One frame back or forward</td></tr>
+    <tr><td class="k"><kbd>J</kbd> <kbd>L</kbd></td><td>Three seconds back or forward</td></tr>
+    <tr><td class="k"><kbd>↑</kbd> <kbd>↓</kbd></td><td>Previous or next line</td></tr>
+    <tr><td class="k"><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></td><td>Slower, normal, faster</td></tr>
+    <tr><td class="k"><kbd>R</kbd></td><td>Repeat the line</td></tr>
+    <tr><td class="k"><kbd>1</kbd> to <kbd>9</kbd>, <kbd>0</kbd></td><td>This is the answer to question 1 to 10</td></tr>
+    <tr><td class="k"><kbd>Shift</kbd> + number</td><td>This is where the question is asked</td></tr>
+    <tr><td class="k"><kbd>N</kbd></td><td>Next answer to check</td></tr>
+    <tr><td class="k"><kbd>U</kbd></td><td>Next onset to check</td></tr>
+    <tr><td class="k"><kbd>K</kbd></td><td>Add a custom code, then press its number</td></tr>
+    <tr><td class="k"><kbd>A</kbd> <kbd>D</kbd></td><td>Start or end the line at the video position</td></tr>
+    <tr><td class="k"><kbd>S</kbd></td><td>Start the line where its sound begins</td></tr>
+    <tr><td class="k"><kbd>Enter</kbd></td><td>Edit the line</td></tr>
+    <tr><td class="k"><kbd>C</kbd></td><td>Mark the line as checked</td></tr>
+    <tr><td class="k"><kbd>Z</kbd></td><td>Merge with the next line</td></tr>
+    <tr><td class="k"><kbd>Insert</kbd></td><td>New line</td></tr>
+    <tr><td class="k"><kbd>H</kbd> <kbd>I</kbd></td><td>Missing speech: listen again, or type it</td></tr>
+    <tr><td class="k"><kbd>Delete</kbd></td><td>Delete the line</td></tr>
+    <tr><td class="k"><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Undo</td></tr>
+  </tbody></table>
+</div></section>
+
+<section id="problems"><h2>When something goes wrong</h2><div>
+  <table class="stack"><thead><tr><th>Problem</th><th>What to do</th></tr></thead><tbody>
+    <tr><td data-l="Problem">“The transcription engine is not installed yet”</td><td data-l="What to do">Open Setup and do step 1.</td></tr>
+    <tr><td data-l="Problem">The first start shows an error</td><td data-l="What to do">Check the internet connection and start again.</td></tr>
+    <tr><td data-l="Problem">Only the first question is found</td><td data-l="What to do">All questions are in one row. Give each its own row, then run Find answers again.</td></tr>
+    <tr><td data-l="Problem">An answer is not in the transcript</td><td data-l="What to do">Pause there and press <kbd>H</kbd>.</td></tr>
+    <tr><td data-l="Problem">Transcribing is very slow</td><td data-l="What to do">Without an NVIDIA graphics card, choose the model <code>large-v3-turbo</code> in Settings.</td></tr>
+    <tr><td data-l="Problem">Something else</td><td data-l="What to do">Help menu, then Show log files. Remove anything about your participants before you send a log to anyone.</td></tr>
+  </tbody></table>
+  <p>Uninstall WhisCriber in Windows Settings, under Apps. Your projects and the downloaded models are left alone.</p>
+</div></section>
+</div></main>
+
+<footer class="foot"><div class="in"><span>WhisCriber</span><a href="index.html">Home</a><a data-repo="" href="index.html#download">Source code</a><a data-repo="/issues" href="index.html#download">Report a problem</a></div></footer>
+<script src="site.js"></script>
+</body>
+</html>
