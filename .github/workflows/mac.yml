@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: macos-14  # Apple chip; macos-15 was often without a free machine
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
