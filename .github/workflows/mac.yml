@@ -35,6 +35,16 @@ jobs:
           curl -fs http://127.0.0.1:8799/ | grep -q "<title>WhisCriber</title>"
           curl -fs http://127.0.0.1:8799/app.js >/dev/null
           kill %1; cat "$WHISCRIBER_HOME/setup.log" "$WHISCRIBER_HOME/logs/app.log"
+      - name: First start under Rosetta, as the Finder may do it (Apple-chip Mac)
+        if: runner.arch == 'ARM64'
+        run: |
+          softwareupdate --install-rosetta --agree-to-license >/dev/null 2>&1 || true
+          export WHISCRIBER_HOME="$RUNNER_TEMP/WhisCriber home rosetta"
+          arch -x86_64 /bin/bash "build/mac/WhisCriber.app/Contents/MacOS/WhisCriber" --browser --port 8798 &
+          for i in $(seq 1 120); do curl -fs http://127.0.0.1:8798/ >/dev/null && break; sleep 2; done
+          curl -fs http://127.0.0.1:8798/ | grep -q "<title>WhisCriber</title>"
+          kill %1; cat "$WHISCRIBER_HOME/setup.log"
+          file -L "$WHISCRIBER_HOME/venv/bin/python" | tee /dev/stderr | grep -q arm64
       - name: The window itself
         continue-on-error: true
         run: |
