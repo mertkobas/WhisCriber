@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -117,9 +117,9 @@ version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/90/fa/5c2be1f96dc179f83cdd3bb267edbd1f47d08f756785c016d5c2163901a7/asteroid-filterbanks-0.4.0.tar.gz", hash = "sha256:415f89d1dcf2b13b35f03f7a9370968ac4e6fa6800633c522dac992b283409b9", size = 24599, upload-time = "2021-04-09T20:03:07.456Z" }
@@ -171,12 +171,10 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "(implementation_name != 'PyPy' and sys_platform == 'win32') or (implementation_name == 'PyPy' and extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/69/43965eccfdead3b9220015fd1320e117be8c6ed01a62ffab76eeb752f5d5/cffi-2.1.1-cp312-cp312-macosx_10_15_x86_64.whl", hash = "sha256:c8c69575568085ba0b1b10c0249d779a214aea6f6522e949a0fc9fb0fcb449d0", size = 184821, upload-time = "2026-08-03T21:19:44.887Z" },
-    { url = "https://files.pythonhosted.org/packages/54/7d/16e5a096677b5e313ca80cd5e5170efa3ea44624a82bb111925522da64b1/cffi-2.1.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:f81b3b8f3d4e343550fa4baa0e479bba9f2d29ce9c2e9b51d1ce1718d7442fcf", size = 184719, upload-time = "2026-08-03T21:19:46.129Z" },
     { url = "https://files.pythonhosted.org/packages/80/fb/0bb75b7039588c074b37ae99f40d9bfddf990ecb2fbc346ebccd2e56b9be/cffi-2.1.1-cp312-cp312-win32.whl", hash = "sha256:046bfc24911b37851ee1b51aab8bffe713d89c68c6a057b09484ce9fd5f69b4e", size = 175292, upload-time = "2026-08-03T21:19:55.566Z" },
     { url = "https://files.pythonhosted.org/packages/d9/79/615cc094e2fb508cade7de88d3b4f6c4ec2bab695c97bce9153dc65aadf5/cffi-2.1.1-cp312-cp312-win_amd64.whl", hash = "sha256:f53e442b08449d42821fa4a4fba000095af9f62742a500f978a9f557ec44339a", size = 185919, upload-time = "2026-08-03T21:19:56.89Z" },
     { url = "https://files.pythonhosted.org/packages/70/c6/d0ea84713fe46b243a436a18fcd47d639732747e21635c8a27191b06dc30/cffi-2.1.1-cp312-cp312-win_arm64.whl", hash = "sha256:7bde5e4cc5c10140859842b9d383af292b22639a4dffb725314baf45968cef80", size = 180093, upload-time = "2026-08-03T21:19:58.155Z" },
@@ -222,7 +220,7 @@ name = "clr-loader"
 version = "0.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "sys_platform == 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "cffi" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e4/46/7eea92b6aa2d68af78e049cbecec5f757f1aad44ecdecdc16bbad7eead51/clr_loader-0.3.1.tar.gz", hash = "sha256:2e073e9aaf49d1ae2f56ecba27987ad5fb68be4bcd9dd34a5bed8f0e4e128366", size = 86805, upload-time = "2026-04-18T17:49:44.287Z" }
 wheels = [
@@ -490,7 +488,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock" },
     { name = "fsspec" },
-    { name = "hf-xet", marker = "platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "hf-xet", marker = "platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (platform_machine == 'aarch64' and sys_platform == 'win32')" },
     { name = "packaging" },
     { name = "pyyaml" },
     { name = "requests" },
@@ -549,9 +547,9 @@ name = "julius"
 version = "0.2.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1d/c6/5c2aea2b11ead1680bb5b17c996def31f8ccade471cada37cdb93855e06f/julius-0.2.8.tar.gz", hash = "sha256:d691e651200930affea4f6c849c26e95fec846087281ae3d1a7757eac90253d5", size = 48081, upload-time = "2026-06-03T16:05:34.52Z" }
 wheels = [
@@ -583,9 +581,9 @@ dependencies = [
     { name = "packaging" },
     { name = "pytorch-lightning" },
     { name = "pyyaml" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchmetrics" },
     { name = "tqdm" },
     { name = "typing-extensions" },
@@ -606,6 +604,17 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/f1/45/7fa8f56b17dc0f0a41ec70dd307ecd6787254483549843bef4c30ab5adce/lightning_utilities-0.15.3.tar.gz", hash = "sha256:792ae0204c79f6859721ac7f386c237a33b0ed06ba775009cb894e010a842033", size = 33553, upload-time = "2026-02-22T14:48:53.348Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/25/f4/ead6e0e37209b07c9baa3e984ccdb0348ca370b77cea3aaea8ddbb097e00/lightning_utilities-0.15.3-py3-none-any.whl", hash = "sha256:6c55f1bee70084a1cbeaa41ada96e4b3a0fea5909e844dd335bd80f5a73c5f91", size = 31906, upload-time = "2026-02-22T14:48:52.488Z" },
+]
+
+[[package]]
+name = "llvmlite"
+version = "0.50.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/11/c5/907cec40688a34eb489cded74d555e1ee4af8cf49d83e03dba2c2d4cfe27/llvmlite-0.50.0.tar.gz", hash = "sha256:f2a2cd6ec9ffcc1b7147dea0d7a49efebf17a2b434e0c2844fe175999d571eb4", size = 194522, upload-time = "2026-09-29T18:44:46.782Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d9/1f/2576416b3e9b73f77b8331b7f2e41ce5ae7bbff0489eb16d98099a71693c/llvmlite-0.50.0-cp312-cp312-macosx_12_0_arm64.whl", hash = "sha256:55f50a6b7c0b8de88b05d6bc407d70a60486ce024013997dc97e202bd187c75b", size = 40534277, upload-time = "2026-09-29T18:42:56.244Z" },
+    { url = "https://files.pythonhosted.org/packages/64/70/f395702c20b514363061055b5bdebe3513e544139e6d412a5c86e8ea0b30/llvmlite-0.50.0-cp312-cp312-win_amd64.whl", hash = "sha256:c20595cc3a76e3c85140fdafbf9246c732ddf8e0e646ba2f4e4881f87567300d", size = 41865553, upload-time = "2026-09-29T18:43:08.29Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/86/9cde7ac29e183e994dd2d67c998752c66ff6d714ca61837428e1896c3cc9/llvmlite-0.50.0-cp312-cp312-win_arm64.whl", hash = "sha256:4b78a8b669eda09ca1ff4c1a75003023912092974d3e771d1da0777f1b383bdf", size = 37441845, upload-time = "2026-09-29T18:43:12.054Z" },
 ]
 
 [[package]]
@@ -678,6 +687,61 @@ wheels = [
 ]
 
 [[package]]
+name = "mlx"
+version = "0.32.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "mlx-metal", marker = "sys_platform != 'win32'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e1/54/f82a1fe2a82f105ab97233963a2070b40210cc6e7ffad840fcb70befa1b5/mlx-0.32.5-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:d3564cd8286642ce93d74f7a303899c15a45705278766a09c34fa155da4489c4", size = 675709, upload-time = "2026-11-25T05:33:10.041Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/0f/7627a22bb471231c4e0c4bd0e451d30920a3dd7e4b51f09ebbb2b0a5eb02/mlx-0.32.5-cp312-cp312-macosx_15_0_arm64.whl", hash = "sha256:2d6eb9f9253459670177caada380e6ff7bada9fadd86344ed02465d1d0fc6cef", size = 675709, upload-time = "2026-11-25T05:33:11.29Z" },
+    { url = "https://files.pythonhosted.org/packages/68/68/208316be3ce92e004d9eaf3d8bc67605fc7a2e9edeb2b4e89e2a838f7c3f/mlx-0.32.5-cp312-cp312-macosx_26_0_arm64.whl", hash = "sha256:6f0173bd5e58f71f8067d9784a9e9f0fcff797bc7820d698afc07482fd4674e1", size = 675762, upload-time = "2026-11-25T05:33:12.652Z" },
+    { url = "https://files.pythonhosted.org/packages/c7/e7/12383d2f53c6b01e37efab0d1ac5af8c1ada4fafbad579fa9f52e86cac4a/mlx-0.32.5-cp312-cp312-macosx_27_0_arm64.whl", hash = "sha256:098dd442a2a60b5709cbbcce041d879af7cabcc6c1332dffbfb39685c4f787a4", size = 675762, upload-time = "2026-11-25T05:33:14.041Z" },
+    { url = "https://files.pythonhosted.org/packages/84/79/660d8e71fecc1b430f702a9a8026ffe73aeb50ac066938dffe7dcb031fb0/mlx-0.32.5-cp312-cp312-win_amd64.whl", hash = "sha256:09b08919f439e442965ec15025758f6ead9ad2a32210abd6f83f19f43be9d582", size = 654824, upload-time = "2026-11-25T05:33:18.596Z" },
+    { url = "https://files.pythonhosted.org/packages/ca/06/ea9889d325b0a53010a690811d6d1c3c7b3ce3eae0f7d92604927f0f4583/mlx-0.32.5-cp312-cp312-win_arm64.whl", hash = "sha256:541983fb54fcfb5e40ab253ade69c1966dba68e8ab1e00c7653f365686ca6a93", size = 650886, upload-time = "2026-11-25T05:33:20.241Z" },
+]
+
+[[package]]
+name = "mlx-metal"
+version = "0.32.5"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/82/9f/de0f97f5f59cef6335c5a22ce9f262da0f1743f70e7ab080286f5fb3bdee/mlx_metal-0.32.5-py3-none-macosx_14_0_arm64.whl", hash = "sha256:c662c3543b9c5da2cbe121269cdf099d14447a48dac2d4d3e96965df3629c787", size = 45802982, upload-time = "2026-11-25T05:32:37.177Z" },
+    { url = "https://files.pythonhosted.org/packages/28/1a/7c90ef75e831b9cc8ce01b8461d04b05ce9579318c77723131e1097ddfc6/mlx_metal-0.32.5-py3-none-macosx_15_0_arm64.whl", hash = "sha256:4d1803083d1d04092ebb0fdbc1e204bbc6c4c1ddce3732a2409b33ff3b04e26c", size = 45784509, upload-time = "2026-11-25T05:32:41.636Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/a3/d8420d6f61fb704fd14be453eb1993baa01310155783c128739db3d7acd7/mlx_metal-0.32.5-py3-none-macosx_26_0_arm64.whl", hash = "sha256:b63657c86bcdce634536717b2415464da7b944ef09134cb96e90b3dc8ad043eb", size = 80318564, upload-time = "2026-11-25T05:32:47.129Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/a6/e139699af937908de4d570f2ab26c04be6aa16091da814c346186514c694/mlx_metal-0.32.5-py3-none-macosx_27_0_arm64.whl", hash = "sha256:4dc95a2960b5431ceb8f6a1bd7621449c09b71c43a4b864c92dbbf7ec8e01570", size = 80312622, upload-time = "2026-11-25T05:32:53.048Z" },
+]
+
+[[package]]
+name = "mlx-whisper"
+version = "0.4.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "huggingface-hub", marker = "sys_platform != 'win32'" },
+    { name = "mlx", marker = "sys_platform != 'win32'" },
+    { name = "more-itertools", marker = "sys_platform != 'win32'" },
+    { name = "numba", marker = "sys_platform != 'win32'" },
+    { name = "numpy", marker = "sys_platform != 'win32'" },
+    { name = "scipy", marker = "sys_platform != 'win32'" },
+    { name = "tiktoken", marker = "sys_platform != 'win32'" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32'" },
+    { name = "tqdm", marker = "sys_platform != 'win32'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/22/b7/a35232812a2ccfffcb7614ba96a91338551a660a0e9815cee668bf5743f0/mlx_whisper-0.4.3-py3-none-any.whl", hash = "sha256:6b82b6597a994643a3e5496c7bc229a672e5ca308458455bfe276e76ae024489", size = 890544, upload-time = "2025-08-29T14:56:13.815Z" },
+]
+
+[[package]]
+name = "more-itertools"
+version = "11.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/52/b8/c63995bebbb9ac9c059350e0fb8c82c2420c85aeca7d34e40aecf3df9281/more_itertools-11.2.1.tar.gz", hash = "sha256:cbf08fd0af284dc69718b9b76a8e6203df624d70209ea511e4219d350c856f63", size = 154133, upload-time = "2026-10-14T18:50:30.407Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5d/57/3c4b1c6f2e0cc29ba023802458ea3d2a996f87085559e4a5f2192d549532/more_itertools-11.2.1-py3-none-any.whl", hash = "sha256:35a7377edd1dd6608dcb2cdf534ded55ea32d49448875ad042cd3f879fb1ded0", size = 74405, upload-time = "2026-10-14T18:50:29.116Z" },
+]
+
+[[package]]
 name = "mpmath"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -733,6 +797,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e0/e6/fe51d2bb1a3b446f59c5c8165999a9fee208bc346af90a7cbf7657bc0d75/nltk-3.10.3.tar.gz", hash = "sha256:bb9327a461c3811c2fa4900e03840401f2126adfb30c0072827c433bd2444ea4", size = 5137152, upload-time = "2026-08-12T23:46:37.258Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b6/6d/ebd2af4640b12168fdf0cb74b6118df2f32a2f62ec7e0c06fbfd80706639/nltk-3.10.3-py3-none-any.whl", hash = "sha256:ff9598a8e20518ee0d557745890cc4435b9578489e2dcbc69c4f81fa060caf7c", size = 1798643, upload-time = "2026-08-12T23:44:13.478Z" },
+]
+
+[[package]]
+name = "numba"
+version = "0.68.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "llvmlite", marker = "sys_platform != 'win32'" },
+    { name = "numpy", marker = "sys_platform != 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0f/a4/a60b14d955b898ce00d815dfe14435ae3b30c1dd2587aa0a172e92310cf8/numba-0.68.1.tar.gz", hash = "sha256:9de461812470173a14eeb7e0bbd27c897dffe835402a33861166842fc5f6ea57", size = 2858572, upload-time = "2026-10-27T18:13:04.352Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d4/a7/2e54558d08bb64c8718ad398314605b6c73d154a593cf2bbf1360047fa4e/numba-0.68.1-cp312-cp312-macosx_12_0_arm64.whl", hash = "sha256:7de5e5d00e6c8967fc861be2a015eb8ad701ab3cf65d7f4a2c4d950990cf65d3", size = 2762483, upload-time = "2026-10-27T18:12:24.865Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/bb/c9b0129a57e82b97befeca60a53289359653eef33dd3bffd840898fa33aa/numba-0.68.1-cp312-cp312-win_amd64.whl", hash = "sha256:6d115039768cc2eb3cc99b32355ca507e1bbc653eca5492c83ab6399f218df27", size = 2832823, upload-time = "2026-10-27T18:12:29.726Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/2e/9f48e0a003ebb22a7ce7f54f18a67fc5df589c7db995c3b497bc23cb47e2/numba-0.68.1-cp312-cp312-win_arm64.whl", hash = "sha256:26064885ae0ffcd365e1801beacc524ac4a9bd306b7552749dcca42e0ef2fed3", size = 2814259, upload-time = "2026-10-27T18:12:31.321Z" },
 ]
 
 [[package]]
@@ -1073,13 +1152,13 @@ dependencies = [
     { name = "pytorch-metric-learning" },
     { name = "rich" },
     { name = "safetensors" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch-audiomentations" },
-    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchaudio", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchcodec" },
     { name = "torchmetrics" },
 ]
@@ -1236,7 +1315,7 @@ name = "pyobjc-framework-cocoa"
 version = "12.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "pyobjc-core" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/75/76/49c6da2c6a831020b4854ba20079d5a1030474bffc776b7b73c2eeff8c15/pyobjc_framework_cocoa-12.2.2.tar.gz", hash = "sha256:c96c0ef69a71afbbb0e6a7d594b455c5fe47d62e0db376ee7a2b4b828c16ace9", size = 3132831, upload-time = "2026-08-11T19:44:02.288Z" }
 wheels = [
@@ -1248,8 +1327,8 @@ name = "pyobjc-framework-quartz"
 version = "12.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/35/b1/426a37c7ae37280b3ffca2571fb48f211946aee2f4ca31a603ed1943c4a7/pyobjc_framework_quartz-12.2.2.tar.gz", hash = "sha256:810f97b210cfd93704d240860286dfd6df09f9f1c52525fc5c2166723aea3f9e", size = 3218295, upload-time = "2026-08-11T19:45:15.189Z" }
 wheels = [
@@ -1261,8 +1340,8 @@ name = "pyobjc-framework-security"
 version = "12.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c2/92/c304b7fc3a0fe7484a2a3cf25711e70c8fa2b6969d82f4010e35b9af2164/pyobjc_framework_security-12.2.2.tar.gz", hash = "sha256:33efab1ff7d18570148f8f3ddd44eca305f733aee00b9115d5263bef81018f65", size = 181827, upload-time = "2026-08-11T19:45:24.042Z" }
 wheels = [
@@ -1274,8 +1353,8 @@ name = "pyobjc-framework-uniformtypeidentifiers"
 version = "12.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/70/c6/31ac40c4d918baa36ca06d196bfec0f47f804a74684988cf424060469d98/pyobjc_framework_uniformtypeidentifiers-12.2.2.tar.gz", hash = "sha256:12f8ba77dcc949ffb9f0f48743cae326aebec8e69cb1ac55a1d1e04dca7bd59a", size = 20848, upload-time = "2026-08-11T19:45:37.634Z" }
 wheels = [
@@ -1287,8 +1366,8 @@ name = "pyobjc-framework-webkit"
 version = "12.2.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyobjc-core", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/6f/1f/766e338197f7051c25f23cb0d350caa88234b31c3a759127f2cbb67f3376/pyobjc_framework_webkit-12.2.2.tar.gz", hash = "sha256:e5588df2a73b377b59a994cc2a78b467e4341f4e4d28b52e8671e21a2811d3c1", size = 333834, upload-time = "2026-08-11T19:45:42.708Z" }
 wheels = [
@@ -1309,7 +1388,7 @@ name = "pytest"
 version = "9.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -1337,7 +1416,7 @@ name = "pythonnet"
 version = "3.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "clr-loader", marker = "sys_platform == 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "clr-loader" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/17/e7/ee7af9cebbb4992fdd32ffc363f8ab7d22609665745a46b1d0b4d9d4ccc9/pythonnet-3.2.0.tar.gz", hash = "sha256:880bed9452646624f2cca1627d463424d15abefa16933c46ba00dc10da78d184", size = 257801, upload-time = "2026-09-29T10:51:37.932Z" }
 wheels = [
@@ -1353,9 +1432,9 @@ dependencies = [
     { name = "lightning-utilities" },
     { name = "packaging" },
     { name = "pyyaml" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchmetrics" },
     { name = "tqdm" },
     { name = "typing-extensions" },
@@ -1372,9 +1451,9 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "scikit-learn" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "tqdm" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9b/80/6e61b1a91debf4c1b47d441f9a9d7fe2aabcdd9575ed70b2811474eb95c3/pytorch-metric-learning-2.9.0.tar.gz", hash = "sha256:27a626caf5e2876a0fd666605a78cb67ef7597e25d7a68c18053dd503830701f", size = 84530, upload-time = "2025-08-17T17:11:19.501Z" }
@@ -1389,13 +1468,13 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bottle" },
     { name = "proxy-tools" },
-    { name = "pyobjc-core", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-cocoa", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-quartz", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-security", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-uniformtypeidentifiers", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pyobjc-framework-webkit", marker = "sys_platform != 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pythonnet", marker = "sys_platform == 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "pyobjc-core", marker = "sys_platform != 'win32'" },
+    { name = "pyobjc-framework-cocoa", marker = "sys_platform != 'win32'" },
+    { name = "pyobjc-framework-quartz", marker = "sys_platform != 'win32'" },
+    { name = "pyobjc-framework-security", marker = "sys_platform != 'win32'" },
+    { name = "pyobjc-framework-uniformtypeidentifiers", marker = "sys_platform != 'win32'" },
+    { name = "pyobjc-framework-webkit", marker = "sys_platform != 'win32'" },
+    { name = "pythonnet", marker = "sys_platform == 'win32'" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/59/4a/05307135dafba67778669d194bd1a3822a7685ec9ee8a6d7e70856c1a551/pywebview-6.2.1.tar.gz", hash = "sha256:71b7136752e40824655304d938efb62014218d1a90bd8e87e1cbdb1ce9c466af", size = 513126, upload-time = "2026-04-15T09:02:16.595Z" }
@@ -1598,6 +1677,21 @@ wheels = [
 ]
 
 [[package]]
+name = "tiktoken"
+version = "0.14.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "regex", marker = "sys_platform != 'win32'" },
+    { name = "requests", marker = "sys_platform != 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/66/62/167a842aa0429d45f5e797354fd4343a96f6043d67d0513c675c7b8d36e6/tiktoken-0.14.0.tar.gz", hash = "sha256:231dec90efcdccf1b565a1416107736f1e09b1a08fe736ef9d6363e626d03874", size = 38898, upload-time = "2026-08-17T19:49:49.514Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8c/da/e273746b9d24a63c776bc60fba914351573ad9c575b52601eb5e60632564/tiktoken-0.14.0-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:8e947aefe98ef74cce94923f90e48c98fe34eb1ec0a6bfdfadfc5a96359bfc36", size = 1094408, upload-time = "2026-08-17T19:48:49.269Z" },
+    { url = "https://files.pythonhosted.org/packages/69/9f/fe6b1aca23331aa5271df5a4bd07bf68a7059254d47faee1b8272592a777/tiktoken-0.14.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:d6cebe67765569df3dafac8474e4eccf5c19d24140492567a5e58a11445732a4", size = 1038499, upload-time = "2026-08-17T19:48:50.666Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/bd/a2e884fb1402cba5be08836590320012b2d8ada0e2eef9911a64df4bcd2d/tiktoken-0.14.0-cp312-cp312-win_amd64.whl", hash = "sha256:087538c080e5ff421abd3a0785ed63c5111d06af98e6cd0d374dbe5969147ca3", size = 941208, upload-time = "2026-08-17T19:48:56.938Z" },
+]
+
+[[package]]
 name = "tokenizers"
 version = "0.22.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1663,13 +1757,13 @@ resolution-markers = [
     "sys_platform == 'win32'",
 ]
 dependencies = [
-    { name = "filelock", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "fsspec", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "jinja2", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "networkx", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "setuptools", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "sympy", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "typing-extensions", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "filelock", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "fsspec", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "jinja2", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "networkx", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "setuptools", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "sympy", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "typing-extensions", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu128/torch-2.8.0%2Bcu128-cp312-cp312-win_amd64.whl", hash = "sha256:0ad925202387f4e7314302a1b4f8860fa824357f9b1466d7992bf276370ebcff", upload-time = "2025-10-01T23:51:26Z" },
@@ -1681,13 +1775,13 @@ version = "0.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "julius" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch-pitch-shift" },
-    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchaudio", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/31/8d/2f8fd7e34c75f5ee8de4310c3bd3f22270acd44d1f809e2fe7c12fbf35f8/torch_audiomentations-0.12.0.tar.gz", hash = "sha256:b02d4c5eb86376986a53eb405cca5e34f370ea9284411237508e720c529f7888", size = 52094, upload-time = "2025-01-15T09:07:01.071Z" }
 wheels = [
@@ -1701,12 +1795,12 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "primepy" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchaudio", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/79/a6/722a832bca75d5079f6731e005b3d0c2eec7c6c6863d030620952d143d57/torch_pitch_shift-1.2.5.tar.gz", hash = "sha256:6e1c7531f08d0f407a4c55e5ff8385a41355c5c5d27ab7fa08632e51defbd0ed", size = 4725, upload-time = "2024-09-25T19:10:12.922Z" }
 wheels = [
@@ -1750,7 +1844,7 @@ resolution-markers = [
     "sys_platform == 'win32'",
 ]
 dependencies = [
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu128/torchaudio-2.8.0%2Bcu128-cp312-cp312-win_amd64.whl", hash = "sha256:cce3a60cd9a97f7360c8f95504ac349311fb7d6b9b826135936764f4de5f782d", upload-time = "2025-08-05T20:12:07Z" },
@@ -1773,9 +1867,9 @@ dependencies = [
     { name = "lightning-utilities" },
     { name = "numpy" },
     { name = "packaging" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/81/34/39b8b749333db56c0585d7a11fa62a283c087bb1dfc897d69fb8cedbefb1/torchmetrics-1.9.0.tar.gz", hash = "sha256:a488609948600df52d3db4fcdab02e62aab2a85ef34da67037dc3e65b8512faa", size = 581765, upload-time = "2026-03-09T17:41:22.443Z" }
 wheels = [
@@ -1823,9 +1917,9 @@ resolution-markers = [
     "sys_platform == 'win32'",
 ]
 dependencies = [
-    { name = "numpy", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "pillow", marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "numpy", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "pillow", marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu128/torchvision-0.23.0%2Bcu128-cp312-cp312-win_amd64.whl", hash = "sha256:20fa9c7362a006776630b00b8a01919fedcf504a202b81358d32c5aef39956fe", upload-time = "2025-08-05T20:11:51Z" },
@@ -1836,7 +1930,7 @@ name = "tqdm"
 version = "4.70.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz", hash = "sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4", size = 171846, upload-time = "2026-09-11T07:25:16.601Z" }
 wheels = [
@@ -1935,6 +2029,7 @@ dependencies = [
 
 [package.optional-dependencies]
 cpu = [
+    { name = "mlx-whisper", marker = "platform_machine == 'arm64' and sys_platform != 'win32'" },
     { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
     { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
@@ -1944,12 +2039,12 @@ cpu = [
     { name = "whisperx" },
 ]
 cuda = [
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchvision", version = "0.23.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchvision", version = "0.23.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torchvision", version = "0.23.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torchvision", version = "0.23.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "whisperx" },
 ]
 
@@ -1963,6 +2058,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "huggingface-hub", specifier = ">=0.28,<1.0" },
+    { name = "mlx-whisper", marker = "platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'cpu'", specifier = "==0.4.3" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "nvidia-ml-py", specifier = ">=12.0" },
     { name = "openpyxl", specifier = ">=3.1" },
@@ -2007,16 +2103,16 @@ dependencies = [
     { name = "omegaconf" },
     { name = "pandas" },
     { name = "pyannote-audio" },
-    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torch", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torch", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
+    { name = "torchaudio", version = "2.8.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchaudio", version = "2.8.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchaudio", version = "2.8.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchcodec" },
-    { name = "torchvision", version = "0.23.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'extra-10-whiscriber-cpu') or (sys_platform != 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchvision", version = "0.23.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32' and (extra == 'extra-10-whiscriber-cpu' or extra == 'extra-10-whiscriber-cuda') or extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda'" },
     { name = "torchvision", version = "0.23.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cpu') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
-    { name = "torchvision", version = "0.23.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' and extra == 'extra-10-whiscriber-cuda') or (extra == 'extra-10-whiscriber-cpu' and extra == 'extra-10-whiscriber-cuda')" },
+    { name = "torchvision", version = "0.23.0+cu128", source = { registry = "https://download.pytorch.org/whl/cu128" }, marker = "(sys_platform == 'win32' or extra == 'extra-10-whiscriber-cpu') and extra == 'extra-10-whiscriber-cuda'" },
     { name = "transformers" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a0/51/4ffeb1dce4f9fa95e1688d6ee6c6f412f67f786a5f4856e906503b8502c9/whisperx-3.8.6.tar.gz", hash = "sha256:d647aecaa6c2f413bb924d722d925878ef300c99093ca49cd6cb7840bdbffe0e", size = 16490881, upload-time = "2026-05-25T12:36:06.72Z" }

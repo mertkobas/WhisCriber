@@ -25,7 +25,8 @@ class TranscriptionSettings(BaseModel):
     language: str = "en"  # set explicitly per project; auto-detect is unreliable for children
     model: str = "large-v3"
     compute_type: str = "float16"  # GPU; "int8" for CPU
-    device: Literal["auto", "cuda", "cpu"] = "auto"
+    # auto: NVIDIA GPU, else the Apple-chip GPU for Whisper (mlx; the other steps on the CPU), else the CPU
+    device: Literal["auto", "cuda", "mlx", "cpu"] = "auto"
     batch_size: int = 8
     vad_onset: float = 0.5
     vad_offset: float = 0.363

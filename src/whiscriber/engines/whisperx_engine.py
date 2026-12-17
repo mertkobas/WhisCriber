@@ -1,14 +1,22 @@
-"""WhisperX engine: faster-whisper ASR -> wav2vec2 alignment -> pyannote diarization."""
+"""WhisperX engine: faster-whisper ASR -> wav2vec2 alignment -> pyannote diarization.
+
+On Apple-chip Macs the ASR step runs on the Mac's GPU with mlx-whisper instead (MlxWhisper below);
+alignment and diarization stay on the CPU (they are a small part of the time, and PyTorch's Apple
+GPU backend is not tested with them here).
+"""
 
 from __future__ import annotations
 
 import gc
 from contextlib import contextmanager
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+from ..firstrun import uses_mlx, whisper_repo
 from ..project.questions import whisper_prompt
 from .base import TranscriptionEngine
+
+SAMPLE_RATE = 16000
 
 
 def _free_gpu():
@@ -24,11 +32,77 @@ def _free_gpu():
 
 
 def _device(setting: str) -> str:
+    """The PyTorch device: word timing and speaker separation, and Whisper unless it runs on MLX."""
+    if setting == "mlx":
+        return "cpu"
     if setting != "auto":
         return setting
     import torch
 
     return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def _whisper_device(setting: str) -> str:
+    """Where Whisper runs: "cuda", "mlx" (the Apple-chip GPU) or "cpu"."""
+    if setting != "auto":
+        return setting
+    device = _device(setting)
+    return "mlx" if device == "cpu" and uses_mlx() else device
+
+
+def _mlx_segments(audio, settings, prompt: str | None, **options) -> list[dict]:
+    import mlx_whisper
+
+    return mlx_whisper.transcribe(audio, path_or_hf_repo=whisper_repo(settings.model), language=settings.language,
+                                  initial_prompt=prompt or None, verbose=None, **options)["segments"]
+
+
+class MlxWhisper:
+    """Whisper on the Apple-chip GPU (mlx-whisper), on the same speech stretches as WhisperX.
+
+    WhisperX's voice-activity model finds where people speak and joins it into stretches of up to
+    30 s; each stretch is transcribed on its own and becomes one segment, as in WhisperX's batched
+    run, so word timing and everything after it get the same kind of input. Differences from
+    faster-whisper: decoding is greedy (mlx-whisper has no beam search) and there are no hotwords.
+    """
+
+    def __init__(self, settings, initial_prompt: str | None):
+        import mlx.core as mx
+        import torch
+        from mlx_whisper.transcribe import ModelHolder
+        from whisperx.vads import Pyannote
+
+        self.s, self.prompt = settings, initial_prompt
+        ModelHolder.get_model(whisper_repo(settings.model), mx.float16)  # load now, so a failure shows here
+        self.vad = Pyannote(torch.device("cpu"), token=None, vad_onset=settings.vad_onset,
+                            vad_offset=settings.vad_offset)
+
+    @staticmethod
+    def release():
+        """mlx-whisper keeps its model for the whole process: let it go after the stage."""
+        import mlx.core as mx
+        from mlx_whisper.transcribe import ModelHolder
+
+        ModelHolder.model = ModelHolder.model_path = None
+        gc.collect()
+        mx.clear_cache()
+
+    def stretches(self, audio) -> list[dict]:
+        from whisperx.vads import Pyannote
+
+        found = self.vad({"waveform": Pyannote.preprocess_audio(audio), "sample_rate": SAMPLE_RATE})
+        return Pyannote.merge_chunks(found, 30, onset=self.s.vad_onset, offset=self.s.vad_offset)
+
+    def transcribe(self, audio, batch_size=None, language=None) -> dict:
+        segments = []
+        for st in self.stretches(audio):
+            part = audio[int(st["start"] * SAMPLE_RATE):int(st["end"] * SAMPLE_RATE)]
+            heard = _mlx_segments(part, self.s, self.prompt,
+                                  condition_on_previous_text=self.s.condition_on_previous_text)
+            text = " ".join(h["text"].strip() for h in heard if h["text"].strip())
+            if text:
+                segments.append({"text": text, "start": round(st["start"], 3), "end": round(st["end"], 3)})
+        return {"segments": segments, "language": language or self.s.language}
 
 
 def listen_again(settings, media_path: Path, start: float, end: float, prompt: str | None = None,
@@ -41,22 +115,29 @@ def listen_again(settings, media_path: Path, start: float, end: float, prompt: s
     times in the recording's clock: [{start, end, text, words: [{text, start, end, score}]}].
     """
     import whisperx
-    from faster_whisper import WhisperModel
 
     from .media import decode_audio
 
     device = _device(settings.device)
+    whisper_device = _whisper_device(settings.device)
     compute_type = settings.compute_type if device == "cuda" else "int8"
     audio = decode_audio(media_path, start=start, end=end)
     if len(audio) < 1600:  # < 0.1 s
         return []
     model = align_model = None
     try:
-        log(f"loading Whisper {settings.model} on {device}")
-        model = WhisperModel(settings.model, device=device, compute_type=compute_type)
-        segs, _ = model.transcribe(audio, language=settings.language, vad_filter=False, beam_size=5,
-                                   condition_on_previous_text=False, initial_prompt=prompt or None)
-        text = " ".join(s.text.strip() for s in segs if s.text.strip() and s.no_speech_prob < 0.9)
+        log(f"loading Whisper {settings.model} on {whisper_device}")
+        if whisper_device == "mlx":
+            segs = _mlx_segments(audio, settings, prompt, condition_on_previous_text=False)
+            text = " ".join(s["text"].strip() for s in segs if s["text"].strip() and s["no_speech_prob"] < 0.9)
+            MlxWhisper.release()
+        else:
+            from faster_whisper import WhisperModel
+
+            model = WhisperModel(settings.model, device=device, compute_type=compute_type)
+            segs, _ = model.transcribe(audio, language=settings.language, vad_filter=False, beam_size=5,
+                                       condition_on_previous_text=False, initial_prompt=prompt or None)
+            text = " ".join(s.text.strip() for s in segs if s.text.strip() and s.no_speech_prob < 0.9)
         del model
         model = None
         _free_gpu()
@@ -107,6 +188,13 @@ def _line(words: list[dict], seg: dict, offset: float) -> dict:
             "text": " ".join(w["text"] for w in words), "words": words}
 
 
+def _version(package: str) -> str | None:
+    try:
+        return version(package)
+    except PackageNotFoundError:  # mlx-whisper is only on Apple-chip Macs
+        return None
+
+
 def _shift(t, offset: float):
     return None if t is None else round(float(t) + offset, 3)
 
@@ -142,13 +230,22 @@ class WhisperXEngine(TranscriptionEngine):
         try:
             if stage == "asr":
                 initial_prompt, hotwords = whisper_prompt(self.questions, s.prompt_mode)
-                self.log(f"  loading Whisper {s.model} on {device} ({compute_type}); prompt mode: {s.prompt_mode}")
-                model = whisperx.load_model(
-                    s.model, device, compute_type=compute_type, language=s.language,
-                    asr_options={"condition_on_previous_text": s.condition_on_previous_text,
-                                 "initial_prompt": initial_prompt, "hotwords": hotwords},
-                    vad_options={"vad_onset": s.vad_onset, "vad_offset": s.vad_offset},
-                )
+                if _whisper_device(s.device) == "mlx":
+                    self.log(f"  loading Whisper {s.model} on the Apple chip GPU (mlx); prompt mode: {s.prompt_mode}")
+                    if hotwords:
+                        self.log("  hotwords are not available with mlx-whisper: transcribing without them")
+                    try:
+                        model = MlxWhisper(s, initial_prompt)
+                    except Exception as e:  # noqa: BLE001 - the CPU engine still works
+                        self.log(f"  the Apple chip GPU could not load Whisper ({type(e).__name__}: {e}); using the CPU")
+                if model is None:
+                    self.log(f"  loading Whisper {s.model} on {device} ({compute_type}); prompt mode: {s.prompt_mode}")
+                    model = whisperx.load_model(
+                        s.model, device, compute_type=compute_type, language=s.language,
+                        asr_options={"condition_on_previous_text": s.condition_on_previous_text,
+                                     "initial_prompt": initial_prompt, "hotwords": hotwords},
+                        vad_options={"vad_onset": s.vad_onset, "vad_offset": s.vad_offset},
+                    )
 
                 def run(media_path: Path, previous):
                     audio = self._audio(media_path)
@@ -192,6 +289,8 @@ class WhisperXEngine(TranscriptionEngine):
 
             yield run
         finally:
+            if isinstance(model, MlxWhisper):
+                MlxWhisper.release()
             del model
             _free_gpu()
 
@@ -216,8 +315,9 @@ class WhisperXEngine(TranscriptionEngine):
             "language": stage_outputs["asr"].get("language", self.settings.language),
             "engine": {
                 "name": self.name,
-                "versions": {p: version(p) for p in ("whisperx", "faster-whisper", "ctranslate2",
-                                                     "torch", "pyannote-audio")},
+                "versions": {p: _version(p) for p in ("whisperx", "faster-whisper", "ctranslate2",
+                                                      "torch", "pyannote-audio", "mlx-whisper")},
+                "whisper_device": _whisper_device(self.settings.device),
                 "settings": self.settings.model_dump(),
                 "prompt": stage_outputs["asr"].get("prompt"),
                 "align_model": self.align_model_name() or f"whisperx default for '{self.settings.language}'",

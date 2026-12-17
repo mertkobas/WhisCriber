@@ -12,7 +12,19 @@ def test_recommended_variant(monkeypatch):
     assert firstrun.recommended_variant({"compute_cap": 5.0}) == "cpu"  # too old for the cu128 build
     assert firstrun.recommended_variant({}) == "cpu"  # no NVIDIA GPU
     monkeypatch.setattr(sys, "platform", "darwin")
-    assert firstrun.recommended_variant({"compute_cap": 12.0}) == "cpu"
+    monkeypatch.setattr("platform.machine", lambda: "x86_64")
+    assert firstrun.recommended_variant({"compute_cap": 12.0}) == "cpu"  # Intel Mac
+    monkeypatch.setattr("platform.machine", lambda: "arm64")
+    assert firstrun.recommended_variant({}) == "mlx"  # Apple chip: Whisper on its GPU
+
+
+def test_whisper_repo(monkeypatch):
+    monkeypatch.setattr(firstrun, "uses_mlx", lambda: False)
+    assert firstrun.whisper_repo("large-v3") == "Systran/faster-whisper-large-v3"
+    monkeypatch.setattr(firstrun, "uses_mlx", lambda: True)
+    assert firstrun.whisper_repo("large-v3") == "mlx-community/whisper-large-v3-mlx"
+    assert firstrun.whisper_repo("large-v3-turbo") == "mlx-community/whisper-large-v3-turbo"
+    assert firstrun.whisper_repo("small") == "mlx-community/whisper-small-mlx"
 
 
 def test_app_dir_and_uv(monkeypatch, tmp_path):

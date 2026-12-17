@@ -4,7 +4,8 @@ The installer only ships WhisCriber's code, uv and a small launcher. The
 launcher creates a private Python environment with the light parts (enough to
 show this setup page). Everything heavy is installed from here, once:
 
-  engine    PyTorch (CUDA 12.8 build for NVIDIA GPUs, CPU build otherwise) + WhisperX
+  engine    PyTorch (CUDA 12.8 build for NVIDIA GPUs, CPU build otherwise) + WhisperX;
+            on Apple-chip Macs also mlx-whisper, which runs Whisper on the Mac's GPU
   ffmpeg    reading audio/video
   ollama    local language model runtime + the answer-finding model
   hf        Hugging Face token (only to download the gated speaker-separation model)
@@ -118,11 +119,31 @@ def engine_possible() -> bool:
     return platform.machine() == "arm64" and major >= 14
 
 
+def apple_chip() -> bool:
+    import platform
+
+    return sys.platform == "darwin" and platform.machine() == "arm64"
+
+
+def uses_mlx() -> bool:
+    """Whisper runs on the Apple-chip GPU (MLX) when the engine has mlx-whisper; else on the CPU."""
+    return apple_chip() and importlib.util.find_spec("mlx_whisper") is not None
+
+
+def whisper_repo(model: str) -> str:
+    """The Hugging Face repo of the Whisper model the engine will load (MLX or faster-whisper)."""
+    if uses_mlx():
+        return "mlx-community/whisper-large-v3-turbo" if model == "large-v3-turbo" else f"mlx-community/whisper-{model}-mlx"
+    return f"Systran/faster-whisper-{model}"
+
+
 def find_brew() -> str | None:
     return next((p for p in ("/opt/homebrew/bin/brew", "/usr/local/bin/brew") if Path(p).exists()), None)
 
 
 def recommended_variant(gpu: dict) -> str:
+    if apple_chip():
+        return "mlx"
     # PyTorch 2.8 CUDA 12.8 builds cover compute capability 6.1+ (Pascal and newer, incl. Blackwell)
     return "cuda" if sys.platform == "win32" and gpu.get("compute_cap", 0) >= 6.1 else "cpu"
 
@@ -133,7 +154,7 @@ def engine_status() -> dict:
     if installed:
         try:
             v = md.version("torch")
-            variant = "cuda" if "+cu" in v else "cpu"
+            variant = "cuda" if "+cu" in v else "mlx" if uses_mlx() else "cpu"
         except md.PackageNotFoundError:
             installed = False
     gpu = gpu_info()
@@ -204,8 +225,7 @@ def _torch_hub_dir() -> Path:
 
 def models_status(whisper_model: str, language: str = "en") -> dict:
     return {
-        "whisper": {"repo": f"Systran/faster-whisper-{whisper_model}",
-                    "present": _hf_cached(f"Systran/faster-whisper-{whisper_model}")},
+        "whisper": {"repo": whisper_repo(whisper_model), "present": _hf_cached(whisper_repo(whisper_model))},
         "align": {"file": ALIGN_FILE, "present": (_torch_hub_dir() / ALIGN_FILE).exists(),
                   "applies": language == "en"},
         "diarization": {"repo": DIARIZATION_REPO, "present": _hf_cached(DIARIZATION_REPO)},
@@ -296,8 +316,8 @@ def _run_streaming(task: SetupTask, cmd: list[str], env: dict | None = None) -> 
 
 def install_engine(task: SetupTask, variant: str):
     """Add PyTorch + WhisperX to this environment with uv (adds packages, removes nothing)."""
-    if variant not in ("cuda", "cpu"):
-        raise ValueError("variant must be cuda or cpu")
+    if variant not in ("cuda", "cpu", "mlx"):
+        raise ValueError("variant must be cuda, cpu or mlx")
     if not engine_possible():
         raise RuntimeError("Transcribing needs a Mac with an Apple chip (M1 or newer) and macOS 14 or newer. "
                            "On this Mac you can review projects that were transcribed on another computer.")
@@ -306,10 +326,13 @@ def install_engine(task: SetupTask, variant: str):
         raise RuntimeError("uv was not found (it is shipped with the installer).")
     env = dict(os.environ)
     env.setdefault("UV_PROJECT_ENVIRONMENT", str(Path(sys.prefix)))
-    task.log(f"Installing the transcription engine ({'NVIDIA GPU / CUDA 12.8' if variant == 'cuda' else 'CPU'}). "
+    label = {"cuda": "NVIDIA GPU / CUDA 12.8", "cpu": "CPU", "mlx": "Apple chip GPU / MLX"}[variant]
+    task.log(f"Installing the transcription engine ({label}). "
              "This downloads about 3 GB and usually takes 5-20 minutes.")
+    # mlx-whisper is part of the "cpu" extra, only for Apple-chip Macs (see pyproject.toml)
+    extra = "cpu" if variant == "mlx" else variant
     code = _run_streaming(task, [uv, "sync", "--frozen", "--no-dev", "--inexact", "--no-install-project",
-                                 "--extra", variant, "--project", str(app_dir())], env)
+                                 "--extra", extra, "--project", str(app_dir())], env)
     if code != 0:
         raise RuntimeError(f"uv exited with code {code} (see the log above)")
     importlib.invalidate_caches()
@@ -417,7 +440,7 @@ def download_models(task: SetupTask, whisper_model: str, language: str = "en", s
         jobs.append((label, total, run))
 
     if not have["whisper"]["present"]:
-        hf_job(f"Whisper {whisper_model}", f"Systran/faster-whisper-{whisper_model}")
+        hf_job(f"Whisper {whisper_model}", whisper_repo(whisper_model))
     if have["align"]["applies"] and not have["align"]["present"]:
         dest = _torch_hub_dir() / ALIGN_FILE
         size = int(urllib.request.urlopen(urllib.request.Request(ALIGN_URL, method="HEAD"), timeout=30)
