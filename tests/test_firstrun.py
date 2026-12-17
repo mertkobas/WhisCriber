@@ -54,4 +54,7 @@ def test_setup_task_reports_errors(tmp_path):
 def test_status_shape():
     s = firstrun.status("large-v3", "gemma4:e4b")
     assert set(s) >= {"engine", "ffmpeg", "ollama", "hf", "models", "ready"}
-    assert s["engine"]["installed"]  # the dev environment has the engine
+    import importlib.util
+
+    # installed exactly when its packages are there (a fresh test machine has only the light ones)
+    assert s["engine"]["installed"] == (importlib.util.find_spec("whisperx") is not None)
