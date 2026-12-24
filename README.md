@@ -45,9 +45,12 @@ downloads. On first start, choose **I only review**: the Setup page is skipped.
   `.whiscriber` file.
 * Everything except transcribing works: watching, correcting, adding lines
   (**Insert**), coding answers, target words, the sound view, reliability, export.
-* If the original videos are needed after all (transcribing, "listen again",
-  adding speakers), **Locate recordings…** on the project page finds them in
-  their new folder.
+* Or **File → Save as one file…**: the whole project in one `.whiscriber` file
+  (transcripts, corrections, review progress, codes, history; playback copies
+  optional). Opening it unpacks it into a folder next to it.
+* When a project is opened, WhisCriber looks for missing recordings by itself
+  (the project's folder, the folders next to it, and where recordings were found
+  before), also renamed ones, by their content. Otherwise **Locate recordings…**.
 * If two people open the same project folder at once, WhisCriber shows who
   else has it open. Do not work on the same recording at the same time: the
   later save overwrites the earlier one.

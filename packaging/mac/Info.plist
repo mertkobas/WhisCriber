@@ -14,6 +14,24 @@
   <!-- start natively on Apple-chip Macs, not under Rosetta (see launcher.sh) -->
   <key>LSArchitecturePriority</key><array><string>arm64</string><string>x86_64</string></array>
   <key>NSHighResolutionCapable</key><true/>
+  <!-- double-clicking a .whiscriber file (a project, or a whole project saved as one file) opens it -->
+  <key>CFBundleDocumentTypes</key>
+  <array><dict>
+    <key>CFBundleTypeName</key><string>WhisCriber project</string>
+    <key>CFBundleTypeRole</key><string>Editor</string>
+    <key>CFBundleTypeIconFile</key><string>whiscriber</string>
+    <key>LSHandlerRank</key><string>Owner</string>
+    <key>LSItemContentTypes</key><array><string>org.whiscriber.project</string></array>
+  </dict></array>
+  <key>UTExportedTypeDeclarations</key>
+  <array><dict>
+    <key>UTTypeIdentifier</key><string>org.whiscriber.project</string>
+    <key>UTTypeDescription</key><string>WhisCriber project</string>
+    <key>UTTypeIconFile</key><string>whiscriber</string>
+    <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+    <key>UTTypeTagSpecification</key><dict>
+      <key>public.filename-extension</key><array><string>whiscriber</string></array></dict>
+  </dict></array>
   <!-- the window shows a page served by the app itself on this computer -->
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>

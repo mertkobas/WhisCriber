@@ -182,9 +182,20 @@ class Project:
             raise ProjectError(f"No project.json in {self.root}")
         self.settings = read_model(self.file_path, ProjectFile)
 
+    def ensure_id(self) -> str:
+        """Every project gets a lasting id (older ones the first time it is needed)."""
+        if not self.settings.id:
+            import uuid
+
+            self.settings.id = uuid.uuid4().hex
+            self.save()
+        return self.settings.id
+
     def project_file(self) -> Path | None:
-        """The <name>.whiscriber file of this folder, if it has one."""
-        return next(iter(sorted(self.root.glob(f"*{PROJECT_EXT}"))), None)
+        """The <name>.whiscriber file of this folder, if it has one (not a whole project saved as one file)."""
+        import zipfile
+
+        return next((f for f in sorted(self.root.glob(f"*{PROJECT_EXT}")) if not zipfile.is_zipfile(f)), None)
 
     def ensure_project_file(self) -> Path | None:
         """Give the folder a <name>.whiscriber file to open the project with (double-click, or

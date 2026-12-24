@@ -174,6 +174,7 @@ class ProjectFile(BaseModel):
 
     schema_version: int = SCHEMA_VERSION
     name: str
+    id: str = ""  # stays the same when the project is moved, copied or saved as one file
     created: str = Field(default_factory=now_iso)
     transcription: TranscriptionSettings = Field(default_factory=TranscriptionSettings)
     flagging: FlaggingSettings = Field(default_factory=FlaggingSettings)
