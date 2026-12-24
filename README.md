@@ -4,7 +4,7 @@
 
 **Offline transcription and answer coding for research recordings.**
 
-[**Download for Windows**](../../releases/latest) · [User guide](docs/guide.html) · [Report a problem](../../issues)
+[**Download for Mac**](../../releases/latest) · Windows: installer not available yet · [User guide](docs/guide.html) · [Report a problem](../../issues)
 
 ![The review window: video and waveform on the left, the transcript with coded answers on the right. The interview is invented, with computer voices.](docs/img/review.webp)
 
