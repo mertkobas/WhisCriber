@@ -75,13 +75,11 @@ downloads. On first start, choose **I only review**: the Setup page is skipped.
 * or a **Mac**:
   * to transcribe: an **Apple chip** (M1 or newer) and **macOS 14** or newer.
     Whisper runs on the chip's GPU;
-  * only to review: any Mac with **macOS 13** or newer, Intel Macs included;
-  * to transcribe, also [Homebrew](https://brew.sh) (free): the Setup page
-    installs ffmpeg with it.
+  * only to review: any Mac with **macOS 13** or newer, Intel Macs included.
 * About **8 GB** of free disk space (~3 GB for the engine, ~5 GB for the speech
   models), plus ~10 GB if you use the optional answer model.
-* For speaker separation (optional): a free [Hugging Face](https://huggingface.co) account.
-* For finding answers automatically: [Ollama](https://ollama.com), optional.
+* For finding answers with the language model (optional): [Ollama](https://ollama.com).
+  On a Mac, the Setup page installs it.
 
 ## Installation
 
@@ -112,23 +110,35 @@ downloads. On first start, choose **I only review**: the Setup page is skipped.
 
 ### The Setup page
 
-1. **Transcription engine** (~3 GB): click *Install*. The right version is
-   chosen automatically: NVIDIA GPU if you have a suitable card, Apple GPU on
-   a Mac with an Apple chip, otherwise CPU.
-2. **ffmpeg**: one click. On a Mac without Homebrew, install it from
-   [brew.sh](https://brew.sh) first, then click *Check again*.
-3. **Speaker separation** (optional). Only needed for labels of *who* is
-   speaking. Click *Skip this step* to work without it: no account is
-   needed, and transcripts, timings, finding answers and target words work
-   the same. Speakers can be added to finished transcripts later
+**On a Mac** with an Apple chip and macOS 14 or newer, one button does it all:
+
+1. Tick what you want besides transcribing:
+   * **Label who is speaking** (about 34 MB);
+   * **Find answers with a language model** (about 10 GB).
+2. Click **Install** (about 8 GB). No account and no other app is needed. Both
+   extras can be added later, the first one also to finished transcripts.
+
+If the Mac already has ffmpeg or Ollama, WhisCriber uses those. The single steps
+below are under *Install or repair the parts one by one*.
+
+**On Windows**, work through the steps:
+
+1. **Transcription engine** (~3 GB): click *Install*. The NVIDIA GPU version is
+   recommended automatically if you have a suitable card, otherwise the CPU
+   version is used.
+2. **ffmpeg**: one click.
+3. **Speaker separation** (optional): one click. Only needed for labels of *who*
+   is speaking. Without it, transcripts, timings, finding answers and target
+   words work the same, and speakers can be added to finished transcripts later
    (**Add speakers…** on the project page) without transcribing again.
-   To set it up:
-   * create a free account;
-   * open the speaker model's page and accept its conditions;
-   * paste a *Read* token.
 4. **Speech models**: downloaded once (~5 GB).
 5. **Ollama + Gemma** (optional, for *Find answers*): install Ollama from
    ollama.com, then download the model from the Setup page.
+
+The speaker model is downloaded from an unofficial copy that needs no account.
+WhisCriber checks that its files are identical to the official ones. If the copy is
+not available, the Setup page explains how to get the official model with a free
+[Hugging Face](https://huggingface.co) account.
 
 You can reopen the Setup page any time with **⚙ Setup** (top right).
 
@@ -220,7 +230,7 @@ The full list is under **⌨ Shortcuts** in the app.
 | | Windows | Mac |
 |---|---|---|
 | Program | `%LOCALAPPDATA%\Programs\WhisCriber` | `/Applications/WhisCriber.app` |
-| Private Python and engine | `%LOCALAPPDATA%\WhisCriber` | `~/Library/Application Support/WhisCriber` |
+| Private Python and engine, speaker model; on a Mac also ffmpeg and Ollama | `%LOCALAPPDATA%\WhisCriber` | `~/Library/Application Support/WhisCriber` |
 | Logs | `%LOCALAPPDATA%\WhisCriber\logs` | `~/Library/Application Support/WhisCriber/logs` |
 | Speech models | `%USERPROFILE%\.cache\huggingface` and `…\.cache\torch` | `~/.cache/huggingface` and `~/.cache/torch` |
 | Settings (reviewer name, recent projects) | `%USERPROFILE%\.whiscriber\config.json` | `~/.whiscriber/config.json` |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import shutil
@@ -9,6 +10,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 HOST = os.environ.get("WHISCRIBER_OLLAMA", "http://127.0.0.1:11434")
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -33,24 +35,49 @@ def is_running() -> bool:
         return False
 
 
+def own_ollama() -> Path:
+    """WhisCriber's own copy (Mac, see firstrun.install_ollama)."""
+    from ..firstrun import tools_dir
+
+    return tools_dir() / "ollama" / "ollama"
+
+
+def find_ollama() -> str | None:
+    """The user's own Ollama if there is one, else WhisCriber's copy."""
+    found = shutil.which("ollama")
+    if found:
+        return found
+    if os.name == "nt":
+        places = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"]
+    else:
+        places = [Path("/Applications/Ollama.app/Contents/Resources/ollama"), own_ollama()]
+    return next((str(p) for p in places if p.exists()), None)
+
+
+def model_on_disk(model: str) -> bool:
+    """Is the model downloaded? (Without asking Ollama, which may not be running.)"""
+    root = Path(os.environ.get("OLLAMA_MODELS") or Path.home() / ".ollama" / "models")
+    name, _, tag = model.partition(":")
+    return (root / "manifests" / "registry.ollama.ai" / "library" / name / (tag or "latest")).is_file()
+
+
 def ensure_running(wait_s: float = 20) -> None:
     """Start the Ollama server if it is installed but not running."""
     if is_running():
         return
-    exe = shutil.which("ollama")
-    mac = "/Applications/Ollama.app/Contents/Resources/ollama"  # installed, but not on the PATH
-    if not exe and os.path.exists(mac):
-        exe = mac
+    exe = find_ollama()
     if not exe:
-        raise LLMError("Ollama is not installed (https://ollama.com).")
-    subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     creationflags=_NO_WINDOW | getattr(subprocess, "DETACHED_PROCESS", 0))
+        raise LLMError("Finding answers with the language model is not set up on this computer (see Setup).")
+    server = subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              creationflags=_NO_WINDOW | getattr(subprocess, "DETACHED_PROCESS", 0))
+    if exe == str(own_ollama()):
+        atexit.register(server.terminate)  # nobody else uses this copy: it stops with WhisCriber
     t0 = time.time()
     while time.time() - t0 < wait_s:
         if is_running():
             return
         time.sleep(0.5)
-    raise LLMError("Could not start Ollama. Open the Ollama app and try again.")
+    raise LLMError("Could not start Ollama. Restart WhisCriber (or open the Ollama app) and try again.")
 
 
 def list_models() -> list[str]:

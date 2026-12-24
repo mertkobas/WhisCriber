@@ -12,8 +12,8 @@
      1. **Transcription engine:** the right version is recommended for the
         computer (NVIDIA GPU or CPU), ~3 GB.
      2. **ffmpeg:** one click (uses Windows' own package manager).
-     3. **Hugging Face token:** free account + accept the speaker model's
-        conditions + paste a read token (only for downloading).
+     3. **Speaker separation** (optional): one click. No account is needed; a
+        Hugging Face token is only a fallback if the download fails.
      4. **Speech models:** ~5 GB, with a progress bar.
      5. **Ollama + Gemma** (optional, for finding answers): install Ollama
         from ollama.com, then download the model from this page.
@@ -32,11 +32,10 @@ transcribed on another computer.
    because the app is not signed with an Apple developer certificate yet: open
    *System Settings → Privacy & Security*, click *Open Anyway* and confirm.
    **First start** (internet needed): a message says that WhisCriber is being
-   set up (~1–2 min), then the app opens on the **Setup** page. The steps are
-   the same as on Windows, except:
-   * **Transcription engine:** on an Apple chip, Whisper runs on the chip's GPU.
-   * **ffmpeg:** installed with [Homebrew](https://brew.sh). If Homebrew is
-     missing, install it first, then click *Check again*.
+   set up (~1–2 min), then the app opens on the **Setup** page. Tick the
+   extras you want (speaker labels, finding answers) and click **Install**: it
+   downloads everything that is missing, without an account or another app. On
+   an Apple chip, Whisper runs on the chip's GPU.
 3. To update, drag the newer version to Applications, replacing the old one.
 
 ## Where things are
@@ -60,6 +59,8 @@ alone.
 |---|---|
 | Program (code, launcher, uv) | `/Applications/WhisCriber.app` |
 | Copy of the code, private Python + transcription engine | `~/Library/Application Support/WhisCriber` (app, venv, python, cache, logs) |
+| ffmpeg and Ollama, if the Mac had none | `~/Library/Application Support/WhisCriber/tools` |
+| Speaker model | `~/Library/Application Support/WhisCriber/models` |
 | Speech models | `~/.cache/huggingface`, `~/.cache/torch` |
 | Ollama models | `~/.ollama` |
 | Settings (reviewer name, recent projects) | `~/.whiscriber/config.json` |
@@ -80,6 +81,15 @@ The logs are in `%LOCALAPPDATA%\WhisCriber` (Windows) or
 * Windows computers without an NVIDIA GPU use the CPU version: it works, but a
   10-minute recording can take 10+ minutes. Choosing the model
   `large-v3-turbo` in Settings is faster.
+
+## For the developer: what Setup downloads
+
+`src/whiscriber/firstrun.py` pins ffmpeg, Ollama (both Mac only) and the speaker
+model to one version with SHA-256 checksums; a file that differs is refused. To
+move to a newer version, change the address and the checksums together. The
+checksums of the speaker model's weights are those shown on its
+[official page](https://huggingface.co/pyannote/speaker-diarization-community-1/tree/main).
+WhisCriber's own Ollama stops when WhisCriber is closed.
 
 ## For the developer: building the Windows installer
 

@@ -26,7 +26,7 @@ class MediaError(Exception):
 def require_ffmpeg() -> None:
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
-            raise MediaError(f"{tool} was not found. Install ffmpeg: in WhisCriber open Setup, step 2.")
+            raise MediaError(f"{tool} was not found. Install ffmpeg: in WhisCriber open Setup.")
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:

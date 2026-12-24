@@ -42,7 +42,11 @@ tells `uv` to take `torch`, `torchaudio` and `torchvision` from
 its whole dependency stack (pyannote, CTranslate2, PyTorch 2.8) is most widely
 tested on.
 
-## 3. Hugging Face token (needed for speaker diarization only)
+## 3. Hugging Face token (no longer needed)
+
+Since the one-button setup, the Setup page downloads the speaker model without an
+account (see [M5_INSTALL.md](M5_INSTALL.md)). The steps below are the fallback, if
+that copy is not available.
 
 Transcription and word alignment work without an account. **Speaker
 diarization** uses a pyannote model that is "gated": it is free, but you must

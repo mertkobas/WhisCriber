@@ -369,6 +369,7 @@ async function closeProject() {
 
 // ---------------------------------------------------------------- first-run setup
 let setupTimer = null;
+const SETUP_WANT = {};  // what is ticked or unfolded on the Setup page, while the window is open
 const OK = `<span class="badge ok">✓ ready</span>`;
 const MISSING = (t = "not installed") => `<span class="badge bad">${t}</span>`;
 
@@ -385,6 +386,22 @@ async function renderSetup() {
   const VARIANT = { cuda: "NVIDIA GPU (CUDA 12.8)", mlx: "Apple chip GPU (MLX)", cpu: "CPU" };
   const upgrade = E.installed && E.recommended === "mlx" && E.variant !== "mlx";  // installed before Apple GPU support
   const dis = busy ? "disabled" : "";
+  const CREDIT = `Model: <a href="https://huggingface.co/${esc(H.repo)}" target="_blank">pyannote community-1</a> (CC-BY-4.0), please credit it in publications.`;
+  // One button for everything that is missing (Macs that can transcribe); the single steps stay available below it.
+  const one = st.one_click;
+  const essentials = E.installed && !upgrade && st.ffmpeg.path && M.whisper.present && M.align.present;
+  const complete = essentials && M.diarization.present && O.has_model;
+  const wantSpk = SETUP_WANT.speakers ?? !st.speakers_skipped, wantAns = SETUP_WANT.answers ?? false;
+  const gb = (essentials ? 0 : (E.installed && !upgrade ? 0 : 3) + (M.whisper.present && M.align.present ? 0 : 5))
+    + (wantAns && !O.has_model ? 10 : 0);
+  const option = (id, on, have, title, text) => `<label class="inline"><input type="checkbox" id="${id}" ${have || on ? "checked" : ""} ${have ? "disabled" : dis}>
+    <span><strong>${title}</strong>${have ? ` ${OK}` : ""}<br><span class="muted">${text}</span></span></label>`;
+  const oneClick = !one ? "" : `<div class="panel setup-card" id="setup-one"><div class="row" style="justify-content:space-between"><h2>Install WhisCriber's components</h2>${essentials ? OK : MISSING()}</div>
+        <p class="muted">${essentials ? "Transcribing works on this Mac." : "The transcription engine, the speech models and ffmpeg. No account or other app is needed, and you can leave this running."}</p>
+        ${option("one-spk", wantSpk, M.diarization.present, "Label who is speaking", `Optional, about 34 MB. ${CREDIT}`)}
+        ${option("one-ans", wantAns, O.has_model, "Find answers with a language model", `Optional, about 10 GB (Ollama and ${esc(O.model)}). Without it, answers are suggested by a simple rule. Can be added later.`)}
+        ${complete ? "" : `<div class="btns"><button id="one-install" class="${essentials ? "" : "primary"}" ${dis}>${essentials ? "Install the selected extras" : "Install"}${gb ? ` (about ${gb} GB)` : ""}</button></div>`}</div>
+      <div id="setup-task"></div>`;
   view.innerHTML = `
     <div class="home" style="max-width:900px">
       <div class="home-head"><h1>Setup</h1><span class="muted">Everything runs on this computer. Downloads happen once; afterwards WhisCriber works offline.</span></div>
@@ -392,6 +409,8 @@ async function renderSetup() {
         ? `This computer is set up for <strong>reviewing only</strong>: nothing on this page is needed. Install the steps below only if you also want to transcribe recordings here.`
         : `<span>Only reviewing projects that were transcribed on another computer? Then you need nothing on this page.</span> <button id="role-review">I only review on this computer</button>`}</div>
 
+      ${oneClick}
+      ${one ? `<details id="setup-steps" ${SETUP_WANT.steps ? "open" : ""}><summary class="muted">Install or repair the parts one by one</summary>` : ""}
       <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>1 · Transcription engine</h2>${E.installed ? OK : MISSING()}</div>
         <p class="muted">PyTorch + WhisperX. Graphics card: <strong>${gpu}</strong>.
           ${E.installed ? `Installed: <strong>${VARIANT[E.variant] || "CPU"}</strong>.${upgrade ? " Install again to let Whisper use the Apple chip's GPU (faster)." : ""}` :
@@ -404,36 +423,35 @@ async function renderSetup() {
           ${E.recommended === "cuda" ? `<button data-step="engine" data-variant="cpu" ${dis}>Install CPU version instead</button>` : ""}</div></div>
 
       <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>2 · ffmpeg (reads video and audio)</h2>${st.ffmpeg.path ? OK : MISSING()}</div>
-        <p class="muted">${st.ffmpeg.path ? `Found: <code>${esc(st.ffmpeg.path)}</code>` : st.platform === "win32" ? "Installed with Windows' own package manager (winget)." : st.brew ? "Installed with Homebrew." : `First install Homebrew from <a href="https://brew.sh" target="_blank">brew.sh</a> (it is free), then click Check again.`}</p>
-        ${!st.ffmpeg.path && (st.platform === "win32" || st.brew) ? `<div class="btns"><button data-step="ffmpeg" class="primary" ${dis}>Install ffmpeg</button></div>` : ""}</div>
+        <p class="muted">${st.ffmpeg.path ? `Found: <code>${esc(st.ffmpeg.path)}</code>` : st.platform === "win32" ? "Installed with Windows' own package manager (winget)." : "A copy just for WhisCriber, about 40 MB."}</p>
+        ${!st.ffmpeg.path ? `<div class="btns"><button data-step="ffmpeg" class="primary" ${dis}>Install ffmpeg</button></div>` : ""}</div>
 
-      ${SK ? `<div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>3 · Speaker separation (optional)</h2><span class="badge">skipped</span></div>
-        <p class="muted">You chose to work without speaker separation, so no Hugging Face account is needed. Recordings are transcribed
-          without labels for who is speaking; transcripts, timings, finding answers and target words work the same.
-          If you need speakers later, set this up then: they can be added to finished transcripts without transcribing again.</p>
-        <div class="btns"><button id="spk-unskip">Set up speaker separation</button></div></div>` : `
-      <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>3 · Speaker separation (optional): Hugging Face access</h2>${H.access ? OK : H.token ? MISSING("no access yet") : MISSING("no token")}</div>
-        <p class="muted">Only needed if you want to know <em>who</em> is speaking (speaker labels and roles). The speaker-separation model is free but “gated”: it needs a free account once, only to download it.
-          ${H.user ? `Signed in as <strong>${esc(H.user)}</strong>.` : ""}</p>
-        <ol class="muted" style="margin:0 0 8px 18px;padding:0">
-          <li>Create a free account at <a href="https://huggingface.co/join" target="_blank">huggingface.co/join</a>.</li>
-          <li>Open <a href="https://huggingface.co/${esc(H.repo)}" target="_blank">${esc(H.repo)}</a>, log in and accept the conditions.</li>
-          <li>Create a <em>Read</em> token at <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a> and paste it here:</li></ol>
-        <div class="row"><input id="hf-token" type="password" placeholder="hf_…" autocomplete="off"><button id="hf-save">Save token</button></div>
-        ${H.token && !H.access ? `<p class="muted" style="color:var(--warn)">The token works, but this account has no access to the model yet: accept its conditions (step 2), then click Check again.</p>` : ""}
-        ${M.diarization.present ? "" : `<div class="btns"><button id="spk-skip" title="Transcribe without speaker labels. You can set this up later.">Skip this step: I don't need speakers</button></div>`}</div>`}
+      <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>3 · Speaker separation (optional)</h2>${M.diarization.present ? OK : SK ? `<span class="badge">skipped</span>` : MISSING()}</div>
+        <p class="muted">Only needed if you want to know <em>who</em> is speaking (speaker labels and roles). Transcripts, timings, finding answers and
+          target words work the same without it, and speakers can be added to finished transcripts later. About 34 MB. ${CREDIT}</p>
+        ${M.diarization.present ? "" : `<div class="btns"><button data-step="speakers" ${dis}>Download speaker model</button>
+          ${SK ? "" : `<button id="spk-skip" title="Transcribe without speaker labels. You can set this up later.">Skip this step: I don't need speakers</button>`}</div>
+        <details><summary class="muted">If this download does not work: use a Hugging Face account</summary>
+          <p class="muted">${H.user ? `Signed in as <strong>${esc(H.user)}</strong>.` : ""} The model then comes from its official page.</p>
+          <ol class="muted" style="margin:0 0 8px 18px;padding:0">
+            <li>Create a free account at <a href="https://huggingface.co/join" target="_blank">huggingface.co/join</a>.</li>
+            <li>Open <a href="https://huggingface.co/${esc(H.repo)}" target="_blank">${esc(H.repo)}</a>, log in and accept the conditions.</li>
+            <li>Create a <em>Read</em> token at <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a>, paste it here, then click Download speaker model again:</li></ol>
+          <div class="row"><input id="hf-token" type="password" placeholder="hf_…" autocomplete="off"><button id="hf-save">Save token</button></div>
+          ${H.token && !H.access ? `<p class="muted" style="color:var(--warn)">The token works, but this account has no access to the model yet: accept its conditions (step 2), then click Check again.</p>` : ""}</details>`}</div>
 
       <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>4 · Speech models</h2>${M.whisper.present && M.align.present && (M.diarization.present || SK) ? OK : MISSING("not downloaded")}</div>
-        <p class="muted">Whisper (${esc(M.whisper.repo.split("/")[1])}) ${M.whisper.present ? "✓" : "✗"} · word timing ${M.align.present ? "✓" : "✗"} · speaker separation ${M.diarization.present ? "✓" : SK ? "skipped" : H.access ? "✗" : "✗ (needs step 3)"}. About 5 GB.</p>
+        <p class="muted">Whisper (${esc(M.whisper.repo.split("/")[1])}) ${M.whisper.present ? "✓" : "✗"} · word timing ${M.align.present ? "✓" : "✗"} · speaker separation ${M.diarization.present ? "✓" : SK ? "skipped" : "✗"}. About 5 GB.</p>
         <div class="btns"><button data-step="models" class="${E.installed && !(M.whisper.present && M.align.present) ? "primary" : ""}" ${dis || (E.installed ? "" : "disabled")}
           title="${E.installed ? "" : "Install the transcription engine first (step 1)"}">Download models</button></div></div>
 
-      <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>5 · Finding answers (optional)</h2>${O.has_model ? OK : O.running ? MISSING("model missing") : MISSING(O.installed ? "Ollama not running" : "Ollama not installed")}</div>
+      <div class="panel setup-card"><div class="row" style="justify-content:space-between"><h2>5 · Finding answers (optional)</h2>${O.has_model ? OK : O.installed ? MISSING("model missing") : MISSING("Ollama not installed")}</div>
         <p class="muted">Uses the free Ollama app and the ${esc(O.model)} model (about 9.6 GB). Without it, answers are suggested by a simple rule.
-          ${O.installed ? (O.running ? `Ollama ${esc(O.version || "")} is running.` : "Open the Ollama app, then click Check again.") : `Install it from <a href="https://ollama.com/download" target="_blank">ollama.com/download</a>, then click Check again.`}</p>
-        ${O.running && !O.has_model ? `<div class="btns"><button data-step="ollama_model" ${dis}>Download ${esc(O.model)}</button></div>` : ""}</div>
+          ${O.installed ? (O.running ? `Ollama ${esc(O.version || "")} is running.` : "WhisCriber starts Ollama when it is needed.") : O.can_install ? "First install Ollama: a copy just for WhisCriber, about 195 MB." : `Install it from <a href="https://ollama.com/download" target="_blank">ollama.com/download</a>, then click Check again.`}</p>
+        ${!O.installed && O.can_install ? `<div class="btns"><button data-step="ollama" ${dis}>Install Ollama</button></div>` : ""}
+        ${O.installed && !O.has_model ? `<div class="btns"><button data-step="ollama_model" ${dis}>Download ${esc(O.model)}</button></div>` : ""}</div>
 
-      <div id="setup-task"></div>
+      ${one ? "</details>" : `<div id="setup-task"></div>`}
       <div class="actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
         <button id="setup-check">Check again</button>
         <button id="setup-done" class="${st.ready ? "primary" : ""}">${st.ready ? "Continue to WhisCriber" : "Skip for now"}</button></div>
@@ -444,7 +462,16 @@ async function renderSetup() {
   }));
   const skip = (v) => async () => { try { await api("/setup/speakers", { skip: v }); renderSetup(); } catch (e) { toast(e.message, true); } };
   if ($("#spk-skip")) $("#spk-skip").onclick = skip(true);
-  if ($("#spk-unskip")) $("#spk-unskip").onclick = skip(false);
+  if (one) {
+    $("#setup-steps").ontoggle = (e) => { SETUP_WANT.steps = e.target.open; };
+    $("#one-spk").onchange = (e) => { SETUP_WANT.speakers = e.target.checked; renderSetup(); };
+    $("#one-ans").onchange = (e) => { SETUP_WANT.answers = e.target.checked; renderSetup(); };
+    if ($("#one-install")) $("#one-install").onclick = async () => {
+      if (essentials && !(wantSpk && !M.diarization.present) && !(wantAns && !O.has_model)) return toast("Tick what you want to add first.");
+      try { await api("/setup/run", { step: "all", speakers: wantSpk || M.diarization.present, answers: wantAns }); renderSetup(); }
+      catch (e) { toast(e.message, true); }
+    };
+  }
   if ($("#hf-save")) $("#hf-save").onclick = async () => {
     try { const r = await api("/setup/hf-token", { token: $("#hf-token").value }); toast(r.access ? "Token saved - access to the speaker model confirmed" : "Token saved"); renderSetup(); }
     catch (e) { toast(e.message, true); }
@@ -461,10 +488,11 @@ function renderSetupTask(T) {
   const box = $("#setup-task");
   if (!box || !T || !T.name) return;
   const label = { engine: "Installing the transcription engine", ffmpeg: "Installing ffmpeg", models: "Downloading speech models",
+                  all: "Installing", speakers: "Downloading the speaker model", ollama: "Installing Ollama",
                   ollama_model: "Downloading the answer-finding model" }[T.name] || T.name;
   const pct = T.progress == null ? null : Math.round(100 * T.progress);
   box.innerHTML = `<div class="job">
-      <div class="row"><strong>${esc(T.running ? label + "…" : T.error ? `${label}: failed` : `${label}: done`)}</strong>
+      <div class="row"><strong>${esc(T.running ? (T.step ? `${T.step.n} of ${T.step.of} · ${T.step.label}…` : label + "…") : T.error ? `${label}: failed` : `${label}: done`)}</strong>
         <span class="muted">${pct == null ? (T.running ? "working…" : "") : pct + "%"}</span></div>
       <div class="bar ${pct == null && T.running ? "indeterminate" : ""}"><div style="width:${pct == null ? (T.running ? 30 : 100) : pct}%"></div></div>
       <div class="muted" style="font-size:12px">${esc(T.error || T.detail || "")}</div>

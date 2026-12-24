@@ -7,9 +7,15 @@ show this setup page). Everything heavy is installed from here, once:
   engine    PyTorch (CUDA 12.8 build for NVIDIA GPUs, CPU build otherwise) + WhisperX;
             on Apple-chip Macs also mlx-whisper, which runs Whisper on the Mac's GPU
   ffmpeg    reading audio/video
-  ollama    local language model runtime + the answer-finding model
-  hf        Hugging Face token (only to download the gated speaker-separation model)
-  models    Whisper, word-alignment and speaker-separation models, so later use is offline
+  models    Whisper and word-alignment models, so later use is offline
+  speakers  the speaker-separation model (optional)
+  ollama    local language model runtime + the answer-finding model (optional)
+
+On Macs that can transcribe, install_all() does all of it after one click. ffmpeg and Ollama are
+then private copies in <app home>/tools, used only if the Mac has none of its own.
+
+Everything downloaded by its address (not through uv, Homebrew, winget or Ollama) is pinned to
+one version and checked against its SHA-256 before it is used.
 
 Only one setup task runs at a time; its progress is polled by the setup page.
 """
@@ -17,12 +23,15 @@ Only one setup task runs at a time; its progress is polled by the setup page.
 from __future__ import annotations
 
 import importlib.metadata as md
+import gzip
+import hashlib
 import importlib.util
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 import urllib.error
@@ -34,6 +43,31 @@ _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 DIARIZATION_REPO = "pyannote/speaker-diarization-community-1"
 ALIGN_FILE = "wav2vec2_fairseq_large_lv60k_asr_ls960.pth"  # torchaudio WAV2VEC2_ASR_LARGE_LV60K_960H
 ALIGN_URL = f"https://download.pytorch.org/torchaudio/models/{ALIGN_FILE}"
+
+# The official speaker model can only be downloaded with a Hugging Face account. It is licensed
+# CC-BY-4.0, which allows passing it on with credit; this is an unofficial copy that needs no
+# account. The checksums are those of the official files, so a changed copy is refused.
+SPEAKER_COPY = ("https://huggingface.co/pyannote-community/speaker-diarization-community-1/resolve/"
+                "8a527374977391da736e0daaef26855d949d9685/")
+SPEAKER_FILES = {
+    "config.yaml": "5ce2bfa9a938dc132cec1172592d65173cbb8f444ea1e4133f10f9391de155be",
+    "segmentation/pytorch_model.bin": "7ad24338d844fb95985486eb1a464e32d229f6d7a03c9abe60f978bacf3f816e",
+    "embedding/pytorch_model.bin": "6f10ff60898a1d185fa22e1d11e0bfa8a92efec811f11bca48cb8cafebefd929",
+    "plda/plda.npz": "9b77bcd840692710dd3496f62ecfeed8d8e5f002fd991b785079b244eab7d255",
+    "plda/xvec_transform.npz": "325f1ce8e48f7e55e9c8aa47e05d2766b7c48c4b25b8de8dd751e7a4cc5fbe8f",
+}
+SPEAKER_BYTES = 32_821_000
+
+# ffmpeg 6.1.1 for Macs, by processor, from the ffmpeg-static project on GitHub
+FFMPEG_URL = "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/"
+FFMPEG_MAC = {
+    "arm64": {"ffmpeg": ("ffmpeg-darwin-arm64.gz", "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa"),
+              "ffprobe": ("ffprobe-darwin-arm64.gz", "d986a8ec7b030899fe66a8a288ed809a3543338705a3ce178cfb85869c5d80be")},
+    "x86_64": {"ffmpeg": ("ffmpeg-darwin-x64.gz", "929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106"),
+               "ffprobe": ("ffprobe-darwin-x64.gz", "d4da574d6e2e197bd259b47d69cf262df9e312af24ad960444f6d806d3d4c186")},
+}
+OLLAMA_MAC = ("https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-darwin.tgz",
+              "156f23311c9c6fe4c103f9f8dcbb9333856993d670991ab77205cfe23eadd988")
 
 
 # ------------------------------------------------------------------ locations
@@ -51,6 +85,15 @@ def app_home() -> Path:
     if os.name == "nt":
         return Path(os.environ.get("LOCALAPPDATA", Path.home())) / "WhisCriber"
     return Path.home() / "Library" / "Application Support" / "WhisCriber"
+
+
+def tools_dir() -> Path:
+    """WhisCriber's own copies of ffmpeg and Ollama (Mac)."""
+    return app_home() / "tools"
+
+
+def speaker_dir() -> Path:
+    return app_home() / "models" / "speaker-diarization-community-1"
 
 
 def uv_exe() -> str | None:
@@ -77,7 +120,7 @@ def find_ffmpeg() -> str | None:
         pk = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages"
         for exe in pk.glob("Gyan.FFmpeg*/**/bin/ffmpeg.exe"):
             return str(exe)
-    for p in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+    for p in ("/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", str(tools_dir() / "ffmpeg" / "ffmpeg")):
         if Path(p).exists():
             return p
     return None
@@ -137,10 +180,6 @@ def whisper_repo(model: str) -> str:
     return f"Systran/faster-whisper-{model}"
 
 
-def find_brew() -> str | None:
-    return next((p for p in ("/opt/homebrew/bin/brew", "/usr/local/bin/brew") if Path(p).exists()), None)
-
-
 def recommended_variant(gpu: dict) -> str:
     if apple_chip():
         return "mlx"
@@ -170,10 +209,9 @@ def _ollama_get(path: str, timeout: float = 3):
 
 
 def ollama_status(model: str) -> dict:
-    exe = shutil.which("ollama") or (
-        str(Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe")
-        if os.name == "nt" else "/Applications/Ollama.app/Contents/Resources/ollama")
-    installed = bool(exe and Path(exe).exists())
+    from .engines import llm
+
+    installed = llm.find_ollama() is not None
     running, has_model, version = False, False, None
     try:
         version = _ollama_get("/api/version").get("version")
@@ -181,9 +219,14 @@ def ollama_status(model: str) -> dict:
         names = {m["name"] for m in _ollama_get("/api/tags").get("models", [])}
         has_model = model in names or f"{model}:latest" in names
     except (urllib.error.URLError, OSError, ValueError):
-        pass
+        has_model = installed and llm.model_on_disk(model)  # WhisCriber starts Ollama when it needs it
     return {"installed": installed or running, "running": running, "version": version,
-            "model": model, "has_model": has_model}
+            "model": model, "has_model": has_model, "can_install": ollama_installable()}
+
+
+def ollama_installable() -> bool:
+    """Can WhisCriber get its own copy of Ollama here? (Its Mac version needs macOS 14, as the engine does.)"""
+    return sys.platform == "darwin" and engine_possible()
 
 
 def hf_status() -> dict:
@@ -215,8 +258,18 @@ def _hf_cached(repo: str) -> bool:
 
 
 def diarization_ready() -> bool:
-    """Is the speaker-separation model on this computer? (It is optional: needs a Hugging Face token once.)"""
-    return _hf_cached(DIARIZATION_REPO)
+    """Is the speaker-separation model on this computer? (It is optional.)"""
+    return speaker_copy_ready() or _hf_cached(DIARIZATION_REPO)
+
+
+def speaker_copy_ready() -> bool:
+    return all((speaker_dir() / f).is_file() for f in SPEAKER_FILES)  # a file only gets its name once checked
+
+
+def speaker_model() -> str:
+    """What the engine loads: the folder with the downloaded model, or the official one from the
+    Hugging Face cache (set up with a token)."""
+    return str(speaker_dir()) if speaker_copy_ready() else DIARIZATION_REPO
 
 
 def _torch_hub_dir() -> Path:
@@ -228,7 +281,7 @@ def models_status(whisper_model: str, language: str = "en") -> dict:
         "whisper": {"repo": whisper_repo(whisper_model), "present": _hf_cached(whisper_repo(whisper_model))},
         "align": {"file": ALIGN_FILE, "present": (_torch_hub_dir() / ALIGN_FILE).exists(),
                   "applies": language == "en"},
-        "diarization": {"repo": DIARIZATION_REPO, "present": _hf_cached(DIARIZATION_REPO)},
+        "diarization": {"repo": DIARIZATION_REPO, "present": diarization_ready()},
     }
 
 
@@ -240,7 +293,8 @@ def status(whisper_model: str = "large-v3", llm_model: str = "gemma4:e4b") -> di
     mods = models_status(whisper_model)
     needed = [eng["installed"], bool(ff), mods["whisper"]["present"]]
     return {"engine": eng, "ffmpeg": {"path": ff}, "ollama": oll, "hf": hf, "models": mods,
-            "uv": uv_exe(), "platform": sys.platform, "brew": sys.platform == "darwin" and find_brew() is not None,
+            "uv": uv_exe(), "platform": sys.platform,
+            "one_click": sys.platform == "darwin" and eng["possible"],  # see install_all
             # transcription works once these are there; ollama/hf only add answer finding / speakers
             "ready": all(needed)}
 
@@ -256,6 +310,7 @@ class SetupTask:
         self.lines: deque[str] = deque(maxlen=200)
         self.progress: float | None = None  # 0..1, None = unknown
         self.detail = ""
+        self.step: dict | None = None  # {"n", "of", "label"} while several things are installed in a row
         self.error: str | None = None
         self.done = False
 
@@ -267,6 +322,7 @@ class SetupTask:
         if self.running:
             raise RuntimeError("Another setup step is still running.")
         self.name, self.progress, self.detail, self.error, self.done = name, None, "", None, False
+        self.step = None
         self.lines.clear()
         self._write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} {name} ===")
         self.thread = threading.Thread(target=self._wrap, args=(fn, *args), daemon=True)
@@ -300,7 +356,7 @@ class SetupTask:
 
     def state(self) -> dict:
         return {"name": self.name, "running": self.running, "done": self.done, "error": self.error,
-                "progress": self.progress, "detail": self.detail, "lines": list(self.lines)[-60:]}
+                "progress": self.progress, "detail": self.detail, "step": self.step, "lines": list(self.lines)[-60:]}
 
 
 def _run_streaming(task: SetupTask, cmd: list[str], env: dict | None = None) -> int:
@@ -341,14 +397,7 @@ def install_engine(task: SetupTask, variant: str):
 
 def install_ffmpeg(task: SetupTask):
     if sys.platform != "win32":
-        brew = find_brew()
-        if not brew:
-            raise RuntimeError("Install Homebrew first (https://brew.sh), then come back to this step.")
-        code = _run_streaming(task, [brew, "install", "ffmpeg"])
-        ensure_ffmpeg_on_path()
-        if not find_ffmpeg():
-            raise RuntimeError(f"ffmpeg installation did not finish (Homebrew exit code {code}).")
-        task.log(f"ffmpeg ready: {find_ffmpeg()}")
+        install_ffmpeg_mac(task)
         return
     winget = shutil.which("winget")
     if not winget:
@@ -360,6 +409,139 @@ def install_ffmpeg(task: SetupTask):
     if not find_ffmpeg():
         raise RuntimeError(f"ffmpeg installation did not finish (winget exit code {code}).")
     task.log(f"ffmpeg ready: {find_ffmpeg()}")
+
+
+def install_ffmpeg_mac(task: SetupTask):
+    """ffmpeg and ffprobe into <app home>/tools/ffmpeg (nothing is installed in the system)."""
+    import platform
+
+    files = FFMPEG_MAC["arm64" if platform.machine() == "arm64" else "x86_64"]
+    folder = tools_dir() / "ffmpeg"
+    folder.mkdir(parents=True, exist_ok=True)
+    for i, (name, (file, sha)) in enumerate(files.items()):
+        task.log(f"Downloading {name}…")
+        archive = folder / file
+
+        def report(got, total, i=i, name=name):
+            task.progress = (i + (got / total if total else 0)) / len(files)
+            task.detail = f"{name}: {got / 2**20:.0f} of {total / 2**20:.0f} MB"
+
+        _download_file(FFMPEG_URL + file, archive, report, sha)
+        new = folder / f"{name}.new"
+        with gzip.open(archive) as src, open(new, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        archive.unlink()
+        new.chmod(0o755)
+        _run_checked([str(new), "-version"], name)
+    for name in files:  # both work: only now use them
+        (folder / f"{name}.new").replace(folder / name)
+    ensure_ffmpeg_on_path()
+    task.log(f"ffmpeg ready: {find_ffmpeg()}")
+
+
+def _run_checked(cmd: list[str], what: str) -> None:
+    """Does a downloaded program start on this computer?"""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise RuntimeError(f"{what} was downloaded but does not start: {e}") from e
+    if r.returncode != 0:
+        raise RuntimeError(f"{what} was downloaded but does not start: {(r.stderr or r.stdout).strip()[-300:]}")
+
+
+def install_ollama(task: SetupTask):
+    """Ollama's own Mac program into <app home>/tools/ollama. WhisCriber starts it when it is needed."""
+    if not ollama_installable():
+        raise RuntimeError("Install Ollama from https://ollama.com/download, then come back to this step.")
+    url, sha = OLLAMA_MAC
+    archive = tools_dir() / "ollama.tgz"
+    new, folder = tools_dir() / "ollama.new", tools_dir() / "ollama"
+    task.log("Downloading Ollama…")
+
+    def report(got, total):
+        task.progress = got / total if total else None
+        task.detail = f"Ollama: {got / 2**20:.0f} of {total / 2**20:.0f} MB"
+
+    _download_file(url, archive, report, sha)
+    shutil.rmtree(new, ignore_errors=True)
+    with tarfile.open(archive) as t:
+        t.extractall(new, filter="data")
+    _run_checked([str(new / "ollama"), "--version"], "Ollama")
+    shutil.rmtree(folder, ignore_errors=True)
+    new.replace(folder)
+    archive.unlink()
+    task.log(f"Ollama ready: {folder / 'ollama'}")
+
+
+def install_speaker_model(task: SetupTask):
+    """The speaker-separation model: the copy that needs no account, else (with a Hugging Face
+    token) the official one."""
+    from huggingface_hub import get_token, snapshot_download
+
+    if diarization_ready():
+        return
+    done = 0
+    task.log("Downloading the speaker-separation model (pyannote community-1, CC-BY-4.0)…")
+
+    def report(got, _total):
+        task.progress = min(0.99, (done + got) / SPEAKER_BYTES)
+        task.detail = f"speaker-separation model: {(done + got) / 2**20:.0f} of {SPEAKER_BYTES / 2**20:.0f} MB"
+
+    try:
+        for name, sha in SPEAKER_FILES.items():
+            dest = speaker_dir() / name
+            if not dest.is_file():
+                _download_file(SPEAKER_COPY + name, dest, report, sha)
+            done += dest.stat().st_size
+    except (OSError, RuntimeError) as e:
+        token = get_token()
+        if not token:
+            raise RuntimeError(f"The speaker-separation model could not be downloaded ({e}). Try again later, or use "
+                               "a Hugging Face token (Setup, Speaker separation).") from e
+        task.log(f"The copy could not be downloaded ({e}). Trying the official model with your token…")
+        task.progress = None
+        snapshot_download(DIARIZATION_REPO, token=token)
+    task.log("speaker-separation model: done")
+
+
+def install_all(task: SetupTask, whisper_model: str, llm_model: str, language: str = "en",
+                speakers: bool = True, answers: bool = False):
+    """Everything that is still missing, one after the other. The two optional parts come last,
+    and a problem with one of them does not stop the other."""
+    eng = engine_status()
+    oll = ollama_status(llm_model)
+    mods = models_status(whisper_model, language)
+    engine = not eng["installed"] or (eng["recommended"] == "mlx" and eng["variant"] != "mlx")
+    models = engine or not mods["whisper"]["present"] or (mods["align"]["applies"] and not mods["align"]["present"])
+    pull = answers and not oll["has_model"]
+    steps = [  # (needed, optional, GB on disk, label, function)
+        (not find_ffmpeg(), False, 0.2, "ffmpeg", lambda: install_ffmpeg(task)),
+        (engine, False, 3, "Transcription engine", lambda: install_engine(task, eng["recommended"])),
+        (models, False, 5, "Speech models", lambda: download_models(task, whisper_model, language, speakers=False)),
+        (speakers and not diarization_ready(), True, 0.1, "Speaker separation", lambda: install_speaker_model(task)),
+        (pull and not oll["installed"], True, 1, "Ollama", lambda: install_ollama(task)),
+        (pull, True, 10, "Answer-finding model", lambda: pull_ollama_model(task, llm_model)),
+    ]
+    steps = [s for s in steps if s[0]]
+    need = sum(s[2] for s in steps)
+    app_home().mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(app_home()).free / 1e9
+    if free < need + 1:
+        raise RuntimeError(f"This needs about {need + 1:.0f} GB of free disk space, but only {free:.0f} GB is free.")
+    problems = []
+    for i, (_, optional, _gb, label, run) in enumerate(steps, 1):
+        task.step, task.progress, task.detail = {"n": i, "of": len(steps), "label": label}, None, ""
+        task.log(f"--- {i} of {len(steps)}: {label}")
+        try:
+            run()
+        except Exception as e:  # noqa: BLE001 - reported below, or by the task
+            if not optional:
+                raise RuntimeError(f"{label}: {e}") from e
+            task.log(f"ERROR: {label}: {e}")
+            problems.append(f"{label}: {e}")
+    if problems:
+        raise RuntimeError("Transcription is ready, but an optional part is missing. " + " ".join(problems))
+    task.log("Everything is installed.")
 
 
 def pull_ollama_model(task: SetupTask, model: str):
@@ -400,36 +582,42 @@ def _dir_size(path: Path) -> int:
     return total
 
 
-def _download_file(url: str, dest: Path, on_bytes) -> None:
-    """Plain HTTP download to dest (via a .part file), reporting bytes written."""
+def _download_file(url: str, dest: Path, on_bytes, sha256: str | None = None) -> None:
+    """Plain HTTP download to dest (via a .part file), reporting (bytes written, bytes in all).
+    With sha256, dest is only created if the file is exactly the expected one."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_name(dest.name + ".part")
-    got = 0
+    got, digest = 0, hashlib.sha256()
     with urllib.request.urlopen(url, timeout=60) as r, open(part, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
         while chunk := r.read(1 << 20):
             f.write(chunk)
+            digest.update(chunk)
             got += len(chunk)
-            on_bytes(got)
+            on_bytes(got, total)
+    if sha256 and digest.hexdigest() != sha256:
+        part.unlink()
+        raise RuntimeError(f"{dest.name} is not the expected file (damaged or changed download).")
     part.replace(dest)
 
 
 def download_models(task: SetupTask, whisper_model: str, language: str = "en", speakers: bool = True):
-    """Whisper, alignment and speaker-separation models into the local caches, with a progress bar.
-    Models already on this computer are skipped. speakers=False: the optional speaker step was skipped."""
-    from huggingface_hub import HfApi, get_token, snapshot_download
+    """Whisper and alignment models into the local caches, with a progress bar, and the speaker model
+    unless speakers=False. Models already on this computer are skipped."""
+    from huggingface_hub import HfApi, snapshot_download
     from huggingface_hub.constants import HF_HUB_CACHE
 
     have = models_status(whisper_model, language)
     jobs = []  # (label, total_bytes, run(report_bytes))
 
-    def hf_job(label, repo, token=None):
-        total = sum(s.size or 0 for s in HfApi(token=token).model_info(repo, files_metadata=True).siblings)
+    def hf_job(label, repo):
+        total = sum(s.size or 0 for s in HfApi().model_info(repo, files_metadata=True).siblings)
         blobs = Path(HF_HUB_CACHE) / f"models--{repo.replace('/', '--')}" / "blobs"
         start = _dir_size(blobs) if blobs.exists() else 0
 
         def run(report):
             err: list[BaseException] = []
-            t = threading.Thread(target=_catch, args=(lambda: snapshot_download(repo, token=token), err), daemon=True)
+            t = threading.Thread(target=_catch, args=(lambda: snapshot_download(repo), err), daemon=True)
             t.start()
             while t.is_alive():
                 report(max(0, (_dir_size(blobs) if blobs.exists() else 0) - start))  # includes .incomplete files
@@ -445,17 +633,9 @@ def download_models(task: SetupTask, whisper_model: str, language: str = "en", s
         dest = _torch_hub_dir() / ALIGN_FILE
         size = int(urllib.request.urlopen(urllib.request.Request(ALIGN_URL, method="HEAD"), timeout=30)
                    .headers.get("Content-Length", 0))
-        jobs.append(("word-timing model (wav2vec2 large)", size, lambda report: _download_file(ALIGN_URL, dest, report)))
-    if not speakers:
-        task.log("Speaker separation was skipped in step 3: its model is not downloaded.")
-    elif not have["diarization"]["present"]:
-        token = get_token()
-        if token:
-            hf_job("speaker-separation model", DIARIZATION_REPO, token)
-        else:
-            task.log("No Hugging Face token: the speaker-separation model is skipped for now (step 3).")
-
-    if not jobs:
+        jobs.append(("word-timing model (wav2vec2 large)", size, lambda report: _download_file(ALIGN_URL, dest, lambda got, _all: report(got))))
+    speakers = speakers and not have["diarization"]["present"]
+    if not jobs and not speakers:
         task.log("All models are already on this computer.")
         return
     grand = sum(j[1] for j in jobs) or 1
@@ -471,6 +651,8 @@ def download_models(task: SetupTask, whisper_model: str, language: str = "en", s
         run(report)
         done_bytes += total
         task.log(f"{label}: done")
+    if speakers:
+        install_speaker_model(task)
     task.log("All models are on this computer. Transcription now works offline.")
 
 

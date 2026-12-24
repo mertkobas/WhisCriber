@@ -236,7 +236,7 @@ class TranscriptionJob:
                 if settings.diarize and not firstrun.diarization_ready():
                     # optional and not set up on this computer: transcribe anyway, speakers can be added later
                     settings = settings.model_copy(update={"diarize": False})
-                    self._log("Speaker separation is not set up on this computer (Setup, step 3), so these "
+                    self._log("Speaker separation is not set up on this computer (see Setup), so these "
                               "recordings are transcribed without speaker labels. Everything else is the same; "
                               "speakers can be added later without transcribing again.")
             engine = factory(settings, project.settings.questions, log=self._log)
@@ -695,11 +695,21 @@ def create_app(token: str | None = None, project: Path | None = None,
         if app.state.job.running:
             raise HTTPException(409, "Wait until transcription / answer finding has finished.")
         try:
-            if step == "engine":
+            if step == "all":
+                speakers = bool(body.get("speakers", True))
+                app.state.setup.start("all", firstrun.install_all, whisper, llm_model, lang, speakers,
+                                      bool(body.get("answers")))
+                app.state.config.data["skip_speakers"] = not speakers
+                app.state.config.save()
+            elif step == "engine":
                 variant = body.get("variant") or firstrun.engine_status()["recommended"]
                 app.state.setup.start("engine", firstrun.install_engine, variant)
             elif step == "ffmpeg":
                 app.state.setup.start("ffmpeg", firstrun.install_ffmpeg)
+            elif step == "speakers":
+                app.state.setup.start("speakers", firstrun.install_speaker_model)
+            elif step == "ollama":
+                app.state.setup.start("ollama", firstrun.install_ollama)
             elif step == "ollama_model":
                 app.state.setup.start("ollama_model", firstrun.pull_ollama_model, llm_model)
             elif step == "models":
@@ -1014,7 +1024,7 @@ def create_app(token: str | None = None, project: Path | None = None,
                 raise HTTPException(409, "The transcription engine is not installed yet - open Setup (top right) first.")
             if not firstrun.diarization_ready():
                 raise HTTPException(409, "Speaker separation is not set up on this computer yet. Open Setup (top "
-                                         "right), do step 3 (Hugging Face access) and download the models (step 4).")
+                                         "right) and install it there.")
         if app.state.setup.running:
             raise HTTPException(409, "Wait until the setup step has finished.")
         app.state.job.start(proj(), kind="speakers")

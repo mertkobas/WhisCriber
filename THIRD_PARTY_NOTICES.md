@@ -14,7 +14,7 @@ packages via uv, models from their official sources) and keep their own licences
 | FastAPI, Uvicorn, pydantic, pywebview, openpyxl, pympi-ling, RapidFuzz, NumPy, huggingface_hub | MIT / BSD | PyPI |
 | Whisper large-v3 (`Systran/faster-whisper-large-v3`) | MIT | Hugging Face |
 | wav2vec2 large LV-60k (`WAV2VEC2_ASR_LARGE_LV60K_960H`) | MIT (fairseq) | download.pytorch.org |
-| `pyannote/speaker-diarization-community-1` | CC-BY-4.0 (credit pyannote in publications) | Hugging Face (gated: free account) |
+| `pyannote/speaker-diarization-community-1` | CC-BY-4.0 (credit pyannote in publications) | Hugging Face: unofficial copy `pyannote-community/speaker-diarization-community-1`, unchanged (checked by SHA-256); fallback: the official page (free account) |
 | Gemma 4 E4B (`gemma4:e4b`, optional) | Apache-2.0 | Ollama |
-| ffmpeg (optional, via winget `Gyan.FFmpeg`) | GPL / LGPL | winget |
-| Ollama (optional, installed by the user) | MIT | ollama.com |
+| ffmpeg (Windows: `Gyan.FFmpeg`; Mac: 6.1.1 from ffmpeg-static) | GPL / LGPL | winget; github.com/eugeneware/ffmpeg-static |
+| Ollama (optional; Windows: installed by the user) | MIT | ollama.com; Mac: github.com/ollama/ollama |
