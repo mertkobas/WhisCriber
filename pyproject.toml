@@ -1,6 +1,6 @@
 [project]
 name = "whiscriber"
-version = "0.11.0"
+version = "0.12.0"
 description = "Local, offline research transcription assistant"
 readme = "README.md"
 # WhisperX 3.8.x supports <3.14; we pin 3.12 on purpose (see docs/M0_SETUP.md).

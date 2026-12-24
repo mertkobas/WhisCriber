@@ -211,7 +211,7 @@ The full list is under **⌨ Shortcuts** in the app.
 
 ```
 <project>/
-  <name>.whiscriber       opens the project ("Open project…"; on Windows also a double-click)
+  <name>.whiscriber       opens the project (double-click, or "Open project…")
   project.json            questions, expected answers, scoring, settings
   metadata.csv            your metadata (if imported)
   participants/<recording>/
