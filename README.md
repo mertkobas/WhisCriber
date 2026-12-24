@@ -69,16 +69,23 @@ downloads. On first start, choose **I only review**: the Setup page is skipped.
 
 ## Requirements
 
-* **Windows 10 or 11**, 64-bit. macOS is planned.
-* An **NVIDIA graphics card** is strongly recommended (tested on an RTX 5070
-  Laptop GPU). Without one, the CPU version works, but a 10-minute recording
-  can take 10+ minutes.
+* **Windows 10 or 11**, 64-bit. An **NVIDIA graphics card** is strongly
+  recommended (tested on an RTX 5070 Laptop GPU). Without one, the CPU version
+  works, but a 10-minute recording can take 10+ minutes.
+* or a **Mac**:
+  * to transcribe: an **Apple chip** (M1 or newer) and **macOS 14** or newer.
+    Whisper runs on the chip's GPU;
+  * only to review: any Mac with **macOS 13** or newer, Intel Macs included;
+  * to transcribe, also [Homebrew](https://brew.sh) (free): the Setup page
+    installs ffmpeg with it.
 * About **8 GB** of free disk space (~3 GB for the engine, ~5 GB for the speech
   models), plus ~10 GB if you use the optional answer model.
 * For speaker separation (optional): a free [Hugging Face](https://huggingface.co) account.
 * For finding answers automatically: [Ollama](https://ollama.com), optional.
 
 ## Installation
+
+### Windows
 
 1. Run **`WhisCriber-Setup-<version>.exe`**.
    * No administrator rights are needed; it installs for your user account only.
@@ -87,25 +94,48 @@ downloads. On first start, choose **I only review**: the Setup page is skipped.
 2. Start **WhisCriber** from the Start menu.
    * On first start it sets up a private copy of Python (1–2 minutes), then
      opens the **Setup** page.
-3. Work through the Setup page:
-   1. **Transcription engine**: click *Install*. The NVIDIA GPU version is
-      recommended automatically if you have a suitable card (~3 GB).
-   2. **ffmpeg**: one click.
-   3. **Speaker separation** (optional). Only needed for labels of *who* is
-      speaking. Click *Skip this step* to work without it: no account is
-      needed, and transcripts, timings, finding answers and target words work
-      the same. Speakers can be added to finished transcripts later
-      (**Add speakers…** on the project page) without transcribing again.
-      To set it up:
-      * create a free account;
-      * open the speaker model's page and accept its conditions;
-      * paste a *Read* token.
-   4. **Speech models**: downloaded once (~5 GB).
-   5. **Ollama + Gemma** (optional, for *Find answers*): install Ollama from
-      ollama.com, then download the model from the Setup page.
+3. Work through the [Setup page](#the-setup-page).
+
+### Mac
+
+1. Open **`WhisCriber-<version>-mac.dmg`** and drag **WhisCriber** to the
+   **Applications** folder next to it. The same file works on Apple-chip and
+   Intel Macs.
+2. Open **WhisCriber** from Applications.
+   * macOS blocks it the first time, because the app is not signed with an
+     Apple developer certificate yet. Open *System Settings → Privacy &
+     Security*, click *Open Anyway* next to the message about WhisCriber, and
+     confirm. This is needed once.
+   * On first start it sets up a private copy of Python (1–2 minutes, internet
+     needed), then opens the **Setup** page.
+3. Work through the [Setup page](#the-setup-page).
+
+### The Setup page
+
+1. **Transcription engine** (~3 GB): click *Install*. The right version is
+   chosen automatically: NVIDIA GPU if you have a suitable card, Apple GPU on
+   a Mac with an Apple chip, otherwise CPU.
+2. **ffmpeg**: one click. On a Mac without Homebrew, install it from
+   [brew.sh](https://brew.sh) first, then click *Check again*.
+3. **Speaker separation** (optional). Only needed for labels of *who* is
+   speaking. Click *Skip this step* to work without it: no account is
+   needed, and transcripts, timings, finding answers and target words work
+   the same. Speakers can be added to finished transcripts later
+   (**Add speakers…** on the project page) without transcribing again.
+   To set it up:
+   * create a free account;
+   * open the speaker model's page and accept its conditions;
+   * paste a *Read* token.
+4. **Speech models**: downloaded once (~5 GB).
+5. **Ollama + Gemma** (optional, for *Find answers*): install Ollama from
+   ollama.com, then download the model from the Setup page.
 
 You can reopen the Setup page any time with **⚙ Setup** (top right).
-Updating works the same way: run the newer installer. The engine and models
+
+### Updating
+
+On Windows, run the newer installer. On a Mac, open the newer `.dmg` and drag
+WhisCriber to Applications again, replacing the old one. The engine and models
 stay installed.
 
 ## Quick start
@@ -149,7 +179,7 @@ stay installed.
 | I / H | missing speech: type a line / let Whisper listen again |
 | Q / W / E | slower / normal / faster |
 | R | loop the selected line |
-| Ctrl+Z | undo |
+| Ctrl+Z (Mac: ⌘Z) | undo |
 
 The full list is under **⌨ Shortcuts** in the app.
 
@@ -168,7 +198,7 @@ The full list is under **⌨ Shortcuts** in the app.
 
 ```
 <project>/
-  <name>.whiscriber       opens the project (double-click, or "Open project…")
+  <name>.whiscriber       opens the project ("Open project…"; on Windows also a double-click)
   project.json            questions, expected answers, scoring, settings
   metadata.csv            your metadata (if imported)
   participants/<recording>/
@@ -185,21 +215,39 @@ The full list is under **⌨ Shortcuts** in the app.
   exports/<date_time>/    each export in its own folder
 ```
 
-**The program** lives in `%LOCALAPPDATA%\Programs\WhisCriber`, and its private
-Python and engine in `%LOCALAPPDATA%\WhisCriber`. Logs are in
-`%LOCALAPPDATA%\WhisCriber\logs`. Uninstalling removes the program but never
-touches your projects or the downloaded models.
+**The program** and its files:
+
+| | Windows | Mac |
+|---|---|---|
+| Program | `%LOCALAPPDATA%\Programs\WhisCriber` | `/Applications/WhisCriber.app` |
+| Private Python and engine | `%LOCALAPPDATA%\WhisCriber` | `~/Library/Application Support/WhisCriber` |
+| Logs | `%LOCALAPPDATA%\WhisCriber\logs` | `~/Library/Application Support/WhisCriber/logs` |
+| Speech models | `%USERPROFILE%\.cache\huggingface` and `…\.cache\torch` | `~/.cache/huggingface` and `~/.cache/torch` |
+| Settings (reviewer name, recent projects) | `%USERPROFILE%\.whiscriber\config.json` | `~/.whiscriber/config.json` |
+
+To open a `~/Library` folder on a Mac, choose *Go → Go to Folder…* in the
+Finder and paste the path.
+
+**Uninstalling** never touches your projects or the downloaded models. On
+Windows, use *Settings → Apps*. On a Mac, move WhisCriber from Applications to
+the Trash; to remove its private Python and engine too, also delete
+`~/Library/Application Support/WhisCriber`.
 
 ## Troubleshooting
+
+The log files named here are in the WhisCriber folder: `%LOCALAPPDATA%\WhisCriber`
+on Windows, `~/Library/Application Support/WhisCriber` on a Mac.
 
 | Problem | What to do |
 |---|---|
 | "The transcription engine is not installed yet" | ⚙ Setup → step 1 → *Install*. |
-| A Setup step failed | See `%LOCALAPPDATA%\WhisCriber\logs\setup-steps.log`. |
-| The first-start window shows an error | Check the internet connection and start again. Log: `%LOCALAPPDATA%\WhisCriber\setup.log`. |
+| macOS does not let you open WhisCriber | *System Settings → Privacy & Security → Open Anyway* (see [Mac installation](#mac)). |
+| Setup says "This Mac cannot transcribe" | Transcribing needs an Apple chip and macOS 14 or newer. Reviewing works on this Mac. |
+| A Setup step failed | See `logs/setup-steps.log`. |
+| The first-start window shows an error | Check the internet connection and start again. Log: `setup.log`. |
 | Only the first question is found | The questions were entered as one question. Open **Questions & answers…** and give each question its own row, then run *Find answers* again. |
 | An answer is missing from the transcript | Pause there and press **H** (listen again) or **I** (type it). |
-| The app behaves oddly | See `%LOCALAPPDATA%\WhisCriber\logs\app.log`. |
+| The app behaves oddly | See `logs/app.log`. |
 
 ## Citing
 
