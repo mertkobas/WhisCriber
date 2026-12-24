@@ -1,6 +1,6 @@
-# M5 – Installing WhisCriber on another computer (Windows)
+# M5 – Installing WhisCriber on another computer (Windows and Mac)
 
-## For users
+## For users: Windows
 
 1. Run **`WhisCriber-Setup-<version>.exe`**. No administrator rights are
    needed; it installs for the current user only. Windows may show a blue
@@ -20,7 +20,28 @@
 3. After setup, WhisCriber works **offline**. Reopen the Setup page any time
    with **⚙ Setup** (top right).
 
-### Where things are
+## For users: Mac
+
+Transcribing needs an Apple chip (M1 or newer) and macOS 14 or newer. Any Mac
+with macOS 13 or newer, Intel Macs included, can review projects that were
+transcribed on another computer.
+
+1. Open **`WhisCriber-<version>-mac.dmg`** and drag **WhisCriber** to the
+   **Applications** folder next to it.
+2. Open **WhisCriber** from Applications. macOS blocks it the first time,
+   because the app is not signed with an Apple developer certificate yet: open
+   *System Settings → Privacy & Security*, click *Open Anyway* and confirm.
+   **First start** (internet needed): a message says that WhisCriber is being
+   set up (~1–2 min), then the app opens on the **Setup** page. The steps are
+   the same as on Windows, except:
+   * **Transcription engine:** on an Apple chip, Whisper runs on the chip's GPU.
+   * **ffmpeg:** installed with [Homebrew](https://brew.sh). If Homebrew is
+     missing, install it first, then click *Check again*.
+3. To update, drag the newer version to Applications, replacing the old one.
+
+## Where things are
+
+### Windows
 | What | Where |
 |---|---|
 | Program (code, launcher, uv) | `%LOCALAPPDATA%\Programs\WhisCriber` |
@@ -34,15 +55,33 @@
 Python environment. Research projects, downloaded models and Ollama are left
 alone.
 
-### If something goes wrong
-* First-start window shows an error: check the internet connection and start
-  again. Log: `%LOCALAPPDATA%\WhisCriber\setup.log`.
-* App problems: `%LOCALAPPDATA%\WhisCriber\logs\app.log`.
-* Computers without an NVIDIA GPU use the CPU version: it works, but a
+### Mac
+| What | Where |
+|---|---|
+| Program (code, launcher, uv) | `/Applications/WhisCriber.app` |
+| Copy of the code, private Python + transcription engine | `~/Library/Application Support/WhisCriber` (app, venv, python, cache, logs) |
+| Speech models | `~/.cache/huggingface`, `~/.cache/torch` |
+| Ollama models | `~/.ollama` |
+| Settings (reviewer name, recent projects) | `~/.whiscriber/config.json` |
+| **Your research projects** | wherever you create them (suggested: `~/ResearchProjects`) |
+
+**Uninstall:** move WhisCriber from Applications to the Trash, and delete
+`~/Library/Application Support/WhisCriber` to remove its private Python and
+engine too. Research projects, downloaded models and Ollama are left alone.
+
+## If something goes wrong
+The logs are in `%LOCALAPPDATA%\WhisCriber` (Windows) or
+`~/Library/Application Support/WhisCriber` (Mac).
+
+* The first start shows an error: check the internet connection and start
+  again. Log: `setup.log`.
+* A Setup step failed: `logs/setup-steps.log`.
+* App problems: `logs/app.log`.
+* Windows computers without an NVIDIA GPU use the CPU version: it works, but a
   10-minute recording can take 10+ minutes. Choosing the model
   `large-v3-turbo` in Settings is faster.
 
-## For the developer: building the installer
+## For the developer: building the Windows installer
 
 ```powershell
 .\scripts\build_installer.ps1
@@ -67,13 +106,35 @@ needed for RTX 50xx) or `cpu`. Dev setup: `uv sync --extra cuda`.
 with a code-signing certificate (`signtool sign /fd sha256 /tr <timestamp-url> …`)
 to avoid the SmartScreen warning.
 
-**macOS** (later): build on a GitHub Actions macOS runner, sign with an Apple
-Developer ID, notarize, and ship a `.dmg`. This needs a GitHub repository and an
-Apple Developer account. On Macs the transcription engine runs on the CPU
-(WhisperX's backend does not use the Apple GPU).
-
-**Tested (2026-10-31):** fresh home folder and empty download cache →
+**Tested on Windows (2026-10-31):** fresh home folder and empty download cache →
 launcher first start (Python + light components in 8 s on a fast connection)
 → Setup page detected the RTX 5070 → engine install (CUDA build) → project
 created, 43 s recording transcribed on the GPU → model download step with
 progress (missing models only).
+
+## For the developer: building the Mac app
+
+On a Mac with the Xcode command line tools and `uv`:
+
+```bash
+bash scripts/build_mac.sh
+```
+
+1. Assembles `build/mac/WhisCriber.app`: code, `uv.lock`, one `uv` for both
+   Apple-chip and Intel Macs, and the launcher `packaging/mac/launcher.sh`.
+2. Signs it and packs it as `dist/WhisCriber-<version>-mac.dmg`.
+
+GitHub builds it too (`.github/workflows/mac.yml`), on an Apple-chip and an
+Intel Mac: by hand (Actions → *Mac app* → *Run workflow*) or when a version tag
+(`v*`) is pushed. It runs the tests, builds the app, starts it once as on a new
+Mac, and keeps the `.dmg` as an artifact of the run. It does not add it to a
+GitHub release.
+
+**Engine:** Macs use the extra `cpu`. On Apple-chip Macs it includes
+`mlx-whisper`, which runs Whisper on the chip's GPU; word timing and speaker
+separation run on the processor.
+
+**Signing** (optional, later): without a certificate the app only gets a local
+("ad hoc") signature, so macOS blocks the first start. `build_mac.sh` signs with
+the certificate named in `MAC_SIGN_IDENTITY`. Avoiding the block also needs an
+Apple Developer account and notarization, which the script does not do yet.
