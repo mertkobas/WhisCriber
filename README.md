@@ -319,6 +319,6 @@ uv run python scripts/site_shots.py "C:\ResearchProjects\<that project>"
 
 ## Licence
 
-Third-party components and models keep their own licences; see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). A licence for WhisCriber's
-own code has not been chosen yet.
+WhisCriber's own code is under the [MIT licence](LICENSE): you may use, change
+and share it, as long as you keep the copyright notice. Third-party components
+and models keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
