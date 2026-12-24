@@ -79,6 +79,7 @@ class UserConfig:
         # or models needed), "transcribe", or None = not asked yet.
         self.data.setdefault("role", None)
         self.data.setdefault("project_info", {})  # path -> what the opening page shows about a recent project
+        self.data.setdefault("media_folders", [])  # where recordings were found on this computer
         self.data.setdefault("prefs", {})  # what the reviewer switched on or off in the window
         self.data.setdefault("skip_speakers", False)  # Setup: "I don't need to know who is speaking"
 
@@ -327,9 +328,46 @@ def create_app(token: str | None = None, project: Path | None = None,
     lock = threading.Lock()
     listen_lock = threading.Lock()  # one "listen again" at a time (it uses the graphics card)
 
+    def remember_media_folders(proj: Project, ids: list[str]):
+        """Where recordings were found: the next project from there is found there too."""
+        dirs = {str(Path(proj.participant(i).source().original_path).parent) for i in ids}
+        old = app.state.config.data["media_folders"]
+        app.state.config.data["media_folders"] = (sorted(dirs) + [d for d in old if d not in dirs])[:8]
+        app.state.config.save()
+
+    def open_any(path: Path) -> tuple[Project, str | None]:
+        """Open a project folder, its .whiscriber file, or a whole project saved as one file (unpacked
+        next to it first). Missing recordings are looked for. Returns the project and a note for the user."""
+        from ..pipeline.relink import find_automatically
+        from ..project.package import is_package, unpack
+
+        notes = []
+        path = Path(path)
+        if is_package(path):
+            root, new = unpack(path)
+            notes.append(f"Unpacked into {root}." if new else f"Opened the folder it was unpacked into before: {root}.")
+            path = root
+        proj = open_project(path)
+        try:
+            r = find_automatically(proj, [d for d in app.state.config.data["media_folders"] if Path(d).is_dir()])
+        except OSError:
+            r = None
+        if r and r["relinked"]:
+            remember_media_folders(proj, r["relinked"])
+            notes.append(f"Found {len(r['relinked'])} recording{'s' if len(r['relinked']) != 1 else ''} in their new place"
+                         + (f" ({len(r['renamed'])} renamed)" if r["renamed"] else "") + ".")
+        if r and (r["not_found"] or r["different_file"]):
+            n = len(r["not_found"]) + len(r["different_file"])
+            notes.append(f"{n} recording{'s were' if n != 1 else ' was'} not found: use Locate recordings… to show where.")
+        return proj, " ".join(notes) or None
+
     def open_project(path: Path) -> Project:
         proj = Project(Path(path))
         proj.ensure_project_file()  # older projects get their <name>.whiscriber file the first time
+        try:
+            proj.ensure_id()
+        except OSError:
+            pass  # a read-only folder still opens
         app.state.project = proj
         if not app.state.job.running:
             app.state.job.finished = None  # "finished" messages belong to the project they came from
@@ -338,9 +376,11 @@ def create_app(token: str | None = None, project: Path | None = None,
         app.state.presence.enter(proj.root, app.state.config.data["reviewer"])
         return proj
 
+    app.state.open_note = None
+    app.state.pending_open = None  # a project file the Mac's Finder asked to open (see ui/app.py)
     if project:
         try:
-            open_project(project)
+            app.state.open_note = open_any(project)[1]
         except (ProjectError, OSError, ValueError) as e:
             # e.g. a double-clicked project file whose folder is incomplete: show the opening page instead
             app.state.open_error = f"Could not open {project}: {e}"
@@ -399,12 +439,17 @@ def create_app(token: str | None = None, project: Path | None = None,
             "transcript": json.loads(transcript.model_dump_json()),
             "speakers": json.loads(p.speakers().model_dump_json())["speakers"] if p.speakers_path.exists() else {},
             "roles": pr.settings.speaker_roles,
-            "has_proxy": p.proxy_path.exists(),
+            "has_proxy": playable(p) is not None,
             "scoring": pr.settings.scoring.model_dump(),
             "show_speakers": pr.settings.review.show_speakers,
         }
 
     # ----------------------------------------------------------------- session
+    def take_note():
+        """A message about opening the project (unpacked, recordings found), shown once."""
+        note, app.state.open_note = app.state.open_note, None
+        return note
+
     @app.get("/api/state")
     def state():
         pr = app.state.project
@@ -413,6 +458,7 @@ def create_app(token: str | None = None, project: Path | None = None,
             "reviewer": app.state.config.data["reviewer"],
             "recent": app.state.config.recent(),
             "open_error": app.state.open_error,
+            "open_note": take_note(),
             "role": app.state.config.data["role"],
             "version": __version__,
             "window": app.state.window,
@@ -488,13 +534,40 @@ def create_app(token: str | None = None, project: Path | None = None,
     def open_(body: dict):
         if app.state.job.running:
             raise HTTPException(409, "Wait until the transcription run has finished (or stop it) before switching projects.")
-        path = resolve_project_root(clean_path(body.get("path")))
-        if not (path / "project.json").exists():
+        from ..project.package import is_package
+
+        given = clean_path(body.get("path"))
+        path = given if is_package(given) else resolve_project_root(given)
+        if not is_package(path) and not (path / "project.json").exists():
             raise HTTPException(400, f"No WhisCriber project in {path} (project.json not found). "
                                      "Choose the project's .whiscriber file or its folder, or create a new project.")
-        pr = open_project(path)
+        with lock:
+            pr, note = open_any(path)
         app.state.open_error = None
-        return {"name": pr.settings.name, "root": str(pr.root)}
+        return {"name": pr.settings.name, "root": str(pr.root), "note": note}
+
+    @app.post("/api/pending-open")
+    def pending_open():
+        """A project file the Finder asked to open while the app was starting or running (Mac)."""
+        path, app.state.pending_open = app.state.pending_open, None
+        return {"path": path}
+
+    @app.get("/api/package")
+    def package_info():
+        from ..project.package import package_size
+
+        pr = proj()
+        return {"parent": str(pr.root.parent), "size": package_size(pr, False), "size_copies": package_size(pr, True)}
+
+    @app.post("/api/package")
+    def package_save(body: dict):
+        """The whole project as one file (without the recordings), to send or carry."""
+        from ..project.package import save_package
+
+        with lock:
+            path = save_package(proj(), clean_path(body.get("folder")), copies=bool(body.get("copies")))
+        app.state.last_saved = str(path)
+        return {"path": str(path), "folder": str(path.parent), "bytes": path.stat().st_size}
 
     @app.get("/api/options")
     def options():
@@ -543,7 +616,10 @@ def create_app(token: str | None = None, project: Path | None = None,
         if not folder.is_dir():
             raise HTTPException(400, f"Folder not found: {folder}")
         with lock:
-            return relink(proj(), folder, recursive=bool(body.get("recursive", True)))
+            r = relink(proj(), folder, recursive=bool(body.get("recursive", True)))
+        if r["relinked"]:
+            remember_media_folders(proj(), r["relinked"])
+        return r
 
     @app.get("/api/questions")
     def get_questions():
@@ -976,7 +1052,10 @@ def create_app(token: str | None = None, project: Path | None = None,
         pr = proj()
         path = clean_path(body.get("path")).resolve()
         made = (app.state.job.summary or {}).get("path") if app.state.job.kind == "share" else None
-        if made and path in (Path(made).resolve(), Path(made).resolve().parent):
+        saved = getattr(app.state, "last_saved", None)
+        if saved and path == Path(saved).resolve().parent:
+            pass
+        elif made and path in (Path(made).resolve(), Path(made).resolve().parent):
             path = path if path.is_dir() else path.parent
         elif not path.is_dir() or pr.root.resolve() not in (path, *path.parents):
             raise HTTPException(400, "Can only open folders inside the project")
@@ -1120,9 +1199,22 @@ def create_app(token: str | None = None, project: Path | None = None,
     @app.get("/api/p/{pid}/media")
     def media(pid: str):
         p = participant(pid)
-        if not p.proxy_path.exists():
-            raise HTTPException(404, "No playback copy (proxy.mp4) - run transcribe again to create it")
-        return FileResponse(p.proxy_path, media_type="video/mp4")  # supports Range requests (seeking)
+        path = playable(p)
+        if path is None:
+            raise HTTPException(404, "No playback copy in the project, and the recording itself was not found")
+        import mimetypes
+
+        kind = "video/mp4" if path == p.proxy_path else mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        return FileResponse(path, media_type=kind)  # supports Range requests (seeking)
+
+    def playable(p: Participant) -> Path | None:
+        """What the window plays: the playback copy, or else the recording itself if a window can play
+        its kind of file (a project saved as one file without the copies)."""
+        if p.proxy_path.exists():
+            return p.proxy_path
+        orig = Path(p.source().original_path)
+        ok = {".mp4", ".m4v", ".mov", ".m4a", ".mp3", ".wav", ".aac", ".webm"}
+        return orig if orig.suffix.lower() in ok and orig.exists() else None
 
     pcm_cache: dict[str, Any] = {}  # participant id -> 16 kHz int16 samples (last two recordings)
     pcm_lock = threading.Lock()

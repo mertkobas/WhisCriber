@@ -103,6 +103,38 @@ def _mac_name_and_icon() -> None:
         pass
 
 
+def _mac_open_files(server, window) -> None:
+    """A double-clicked .whiscriber file on a Mac does not arrive as an argument (as on Windows) but
+    as a message from the Finder, also when WhisCriber is already running. Hand it to the page."""
+    if sys.platform != "darwin":
+        return
+    try:
+        import objc
+        from webview.platforms.cocoa import BrowserView
+
+        def application_openFiles_(self, app, filenames):
+            for name in filenames:
+                path = str(name)
+                print(f"Opened from the Finder: {path}", flush=True)
+                server.config.app.state.pending_open = path
+            # the page asks for it (at start-up it asks by itself, once it has loaded)
+            threading.Thread(target=lambda: _call_page(window, "window.whiscriberCheckOpen && whiscriberCheckOpen()"),
+                             daemon=True).start()
+            app.replyToOpenOrPrint_(0)  # NSApplicationDelegateReplySuccess
+
+        objc.classAddMethods(BrowserView.AppDelegate, [
+            objc.selector(application_openFiles_, selector=b"application:openFiles:", signature=b"v@:@@")])
+    except Exception as e:  # noqa: BLE001 - double-click is a convenience; Open project… always works
+        print(f"Opening by double-click is not available: {e}", flush=True)
+
+
+def _call_page(window, js: str) -> None:
+    try:
+        window.evaluate_js(js)
+    except Exception:  # noqa: BLE001 - the page is not loaded yet: it asks by itself
+        pass
+
+
 def run(project: Path | None = None, browser: bool = False, port: int = 0):
     _log_to_file_if_windowless()
     server, th, url = start_server(project, port, window=not browser)
@@ -119,6 +151,7 @@ def run(project: Path | None = None, browser: bool = False, port: int = 0):
     api._window = webview.create_window("WhisCriber", url, width=1440, height=900, min_size=(1000, 640),
                                        js_api=api, text_select=True)
     _mac_name_and_icon()
+    _mac_open_files(server, api._window)
     # the Dock icon only holds once the app is running, so it is set again from inside it
     webview.start(_mac_name_and_icon if sys.platform == "darwin" else None)  # blocks until the window is closed
     server.should_exit = True

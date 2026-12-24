@@ -139,6 +139,7 @@ async function route() {
   const slow = setTimeout(() => showLoading(h.startsWith("/p/") ? "Opening the recording…" : "Loading…"), 300);
   try {
     S.state = await api("/state");
+    if (S.state.open_note) toast(S.state.open_note);
     renderReviewer();
     if (!S.state.reviewer) await askReviewer(true);
     if (h === "/setup") return await renderSetup();
@@ -346,7 +347,8 @@ async function openProject(path) {
   if (!path) return;
   showLoading("Opening the project… (a project with many recordings takes a few seconds)");
   try {
-    await api("/open", { path });
+    const r = await api("/open", { path });
+    if (r.note) toast(r.note);
     if (location.hash.replace(/^#/, "") in { "": 1, "/": 1 }) route();
     else location.hash = "#/";
   } catch (e) { toast(e.message, true); S.state.project ? route() : renderStart(); }
@@ -1236,6 +1238,38 @@ async function dlgSendBack() {
       $("#sb-out").textContent = `Saved:\n${r.path}\n\n${r.recordings} recording(s), ${r.done} marked Reviewed, ${r.answers} coded answer(s).`;
       $("#sb-open").hidden = false;
     } catch (e) { toast(e.message, true); }
+  };
+}
+
+// ---------------------------------------------------------------- the whole project as one file
+async function dlgPackage() {
+  const I = await api("/package");
+  const size = (b) => (b >= 2 ** 30 ? `${(b / 2 ** 30).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 2 ** 20))} MB`);
+  const dlg = modal(`<div class="form">
+    <h2>Save as one file</h2>
+    <p class="muted">Puts the whole project into one <code>.whiscriber</code> file that you can copy to another computer, for example your Mac:
+      every transcript, your corrections, the review progress, the coded answers and codes, and the history of every change.
+      On the other computer, open the file with <strong>Open project…</strong>. WhisCriber unpacks it into a folder next to it and finds the videos there.</p>
+    <label>Save in <div class="row"><input id="pk-folder" value="${esc(I.parent)}">${canBrowse() ? `<button id="pk-browse">Browse…</button>` : ""}</div></label>
+    <label class="inline"><input type="radio" name="pk-c" value="0" checked> <span><strong>Without videos</strong> (${size(I.size)}). On the other computer, keep the videos next to the file or tell WhisCriber where they are.</span></label>
+    <label class="inline"><input type="radio" name="pk-c" value="1"> <span><strong>With playback copies of the videos</strong> (${size(I.size_copies)}). Reviewing then works without the original videos.</span></label>
+    <p class="notice"><span>The file contains what the participants said${I.size_copies > I.size ? ", and with copies also their videos" : ""}. Carry it the way your ethics approval allows, for example on a USB stick, not by email.</span></p>
+    <pre id="pk-out" hidden></pre>
+    <div class="actions"><button id="pk-open" hidden>Open folder</button><button id="pk-close">Close</button><button id="pk-go" class="primary">Save</button></div></div>`);
+  let folder = null;
+  if ($("#pk-browse")) $("#pk-browse").onclick = async () => { const p = await pickFolder(); if (p) $("#pk-folder").value = p; };
+  $("#pk-close").onclick = () => dlg.close();
+  $("#pk-open").onclick = () => api("/reveal", { path: folder }).catch((e) => toast(e.message, true));
+  $("#pk-go").onclick = async () => {
+    const done = busyButton($("#pk-go"), "Saving…");
+    try {
+      const r = await api("/package", { folder: $("#pk-folder").value, copies: $("[name=pk-c]:checked", dlg).value === "1" });
+      folder = r.folder;
+      $("#pk-out").hidden = false;
+      $("#pk-out").textContent = `Saved (${size(r.bytes)}):\n${r.path}\n\nYou keep working in this project as before. Save again to make a newer file.`;
+      $("#pk-open").hidden = false;
+    } catch (e) { toast(e.message, true); }
+    done();
   };
 }
 
@@ -3308,6 +3342,7 @@ function menuSpec() {
       "-",
       ["Export results…", pressOnProjectPage("#export"), P],
       ["Show project folder", () => api("/reveal", { path: S.state.project.root }).catch((e) => toast(e.message, true)), P],
+      ["Save as one file…", dlgPackage, P],
       "-",
       ["Close project", closeProject, P],
       ["Setup…", () => (location.hash = "#/setup")],
@@ -3405,3 +3440,10 @@ if (IS_MAC) {  // the names Mac keyboards use
 }
 
 route();
+
+// A project file the Mac's Finder asked to open (double-click): the app calls this when it is running,
+// and the start-up below asks once.
+window.whiscriberCheckOpen = async () => {
+  try { const r = await api("/pending-open", {}); if (r.path) openProject(r.path); } catch {}
+};
+setTimeout(window.whiscriberCheckOpen, 1500);

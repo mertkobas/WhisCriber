@@ -65,6 +65,18 @@ jobs:
           export WHISCRIBER_HOME="$RUNNER_TEMP/WhisCriber home"
           "build/mac/WhisCriber.app/Contents/MacOS/WhisCriber" &
           sleep 25; screencapture -x dist/mac-window.png; cat "$WHISCRIBER_HOME/logs/app.log"; kill %1
+      - name: Double-click a project file
+        continue-on-error: true
+        run: |
+          export WHISCRIBER_HOME="$RUNNER_TEMP/WhisCriber home"
+          uv run python -c "
+          from pathlib import Path; from whiscriber.project.store import Project; from whiscriber.project.package import save_package
+          d = Path('$RUNNER_TEMP') / 'carry'; d.mkdir(); save_package(Project.create(d / 'Mac test', allow_cloud_folder=True), d)"
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f build/mac/WhisCriber.app
+          open -a "$PWD/build/mac/WhisCriber.app" --env WHISCRIBER_HOME="$WHISCRIBER_HOME" "$RUNNER_TEMP/carry/Mac test.whiscriber"
+          sleep 30; screencapture -x dist/mac-double-click.png
+          grep "Opened from the Finder" "$WHISCRIBER_HOME/logs/app.log"
+          pkill -f "whiscriber app" || true
       - uses: actions/upload-artifact@v4
         with:
           name: WhisCriber-${{ matrix.os }}
