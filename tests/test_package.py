@@ -121,3 +121,12 @@ def test_in_the_app(worked, tmp_path):
     c2.app.state.pending_open = "/somewhere/x.whiscriber"
     assert c2.post("/api/pending-open", json={}).json() == {"path": "/somewhere/x.whiscriber"}
     assert c2.post("/api/pending-open", json={}).json() == {"path": None}
+
+
+def test_only_real_files_are_opened_from_the_finder(tmp_path):
+    """macOS passes the start command's own word "app" as a file to open."""
+    from whiscriber.ui.app import _finder_files
+
+    f = tmp_path / "Study.whiscriber"
+    f.write_text("{}")
+    assert _finder_files(["app", str(f), str(tmp_path / "gone.whiscriber")]) == [str(f)]

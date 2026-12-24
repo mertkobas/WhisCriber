@@ -103,6 +103,12 @@ def _mac_name_and_icon() -> None:
         pass
 
 
+def _finder_files(names) -> list[str]:
+    """The files the user really asked to open. macOS also reports the words of the command that
+    started the app ("app") as files; the Finder always gives the full path of a file that exists."""
+    return [n for n in map(str, names) if os.path.isabs(n) and os.path.exists(n)]
+
+
 def _mac_open_files(server, window) -> None:
     """A double-clicked .whiscriber file on a Mac does not arrive as an argument (as on Windows) but
     as a message from the Finder, also when WhisCriber is already running. Hand it to the page."""
@@ -113,8 +119,7 @@ def _mac_open_files(server, window) -> None:
         from webview.platforms.cocoa import BrowserView
 
         def application_openFiles_(self, app, filenames):
-            for name in filenames:
-                path = str(name)
+            for path in _finder_files(filenames):
                 print(f"Opened from the Finder: {path}", flush=True)
                 server.config.app.state.pending_open = path
             # the page asks for it (at start-up it asks by itself, once it has loaded)

@@ -351,7 +351,7 @@ async function openProject(path) {
     if (r.note) toast(r.note);
     if (location.hash.replace(/^#/, "") in { "": 1, "/": 1 }) route();
     else location.hash = "#/";
-  } catch (e) { toast(e.message, true); S.state.project ? route() : renderStart(); }
+  } catch (e) { toast(e.message, true); route(); }  // back to the page the address names
 }
 async function openProjectDialog() {
   if (!canBrowse()) return closeProject();  // in a browser: the opening page has the box to type the location
