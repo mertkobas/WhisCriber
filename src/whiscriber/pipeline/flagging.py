@@ -118,7 +118,7 @@ class FlagRunner:
             return
         if not llm.has_model(self.settings.llm_model):
             self.llm_problem = (f"model {self.settings.llm_model} is not downloaded "
-                                f"(run: ollama pull {self.settings.llm_model})")
+                                "(see Setup)")
             return
         self.llm_ok = True
 

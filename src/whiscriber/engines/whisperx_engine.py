@@ -267,13 +267,14 @@ class WhisperXEngine(TranscriptionEngine):
                 from huggingface_hub import get_token
                 from whisperx.diarize import DiarizationPipeline
 
-                token = get_token()
+                from ..firstrun import speaker_model
+
                 self.log(f"  loading pyannote diarization on {device}")
                 try:
-                    model = DiarizationPipeline(token=token, device=device)
+                    model = DiarizationPipeline(model_name=speaker_model(), token=get_token(), device=device)
                 except Exception as e:
-                    hint = "" if token else " No Hugging Face token found - see docs/M0_SETUP.md section 3."
-                    raise RuntimeError(f"Could not load the diarization model: {e}.{hint}") from e
+                    raise RuntimeError(f"Could not load the speaker-separation model: {e}. Open Setup and "
+                                       "install speaker separation.") from e
 
                 def run(media_path: Path, previous):
                     audio = self._audio(media_path)

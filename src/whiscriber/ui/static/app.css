@@ -245,6 +245,8 @@ table.qgrid .rowtools button { padding: 2px 6px; border-color: transparent; back
 .setup-card { margin-bottom: 10px; }
 .setup-card h2 { margin: 0; }
 .setup-card p { margin: 6px 0; }
+.setup-card label.inline { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
+#setup-steps > summary { cursor: pointer; margin: 12px 0; }
 #setup-link { text-decoration: none; color: inherit; border: 1px solid var(--line); }
 .bar.indeterminate > div { animation: slide 1.4s ease-in-out infinite; }
 @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
